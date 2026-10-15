@@ -1,0 +1,56 @@
+,importance
+Response_Excellent,0.22007992591862105
+Response_Structural Incomplete,0.21833263280438148
+Risk_Low,0.09379644808603847
+N_N0,0.0723488166092222
+Adenopathy_No,0.06240458285867575
+Focality_Multi-Focal,0.057299915735275896
+N_N1b,0.05686796635953253
+Risk_Intermediate,0.042917929132603776
+T_T2,0.0415717460497172
+Stage_I,0.03635998687484544
+Smoking_Yes,0.02016478284634386
+Response_Indeterminate,0.011768108952685003
+Focality_Uni-Focal,0.010686513443086057
+Adenopathy_Right,0.00942532229956413
+Stage_II,0.007670235754198512
+Adenopathy_Bilateral,0.007428832762870191
+Risk_High,0.0064464571397214515
+Response_Biochemical Incomplete,0.004581370711524904
+Pathology_Papillary,0.004276681235094922
+T_T3a,0.004213913817309755
+M_M1,0.004071134567797872
+Age,0.0022052476391081783
+T_T1a,0.0016196973367923141
+Pathology_Micropapillary,0.0013878113396751668
+T_T4a,0.0011823267700053872
+Gender_M,0.0008916129553086155
+Stage_III,0.0
+Thyroid Function_Euthyroid,0.0
+M_M0,0.0
+Thyroid Function_Clinical Hypothyroidism,0.0
+Thyroid Function_Clinical Hyperthyroidism,0.0
+Hx Radiothreapy_Yes,0.0
+Stage_IVA,0.0
+Thyroid Function_Subclinical Hyperthyroidism,0.0
+Stage_IVB,0.0
+Hx Radiothreapy_No,0.0
+Hx Smoking_Yes,0.0
+Hx Smoking_No,0.0
+Smoking_No,0.0
+N_N1a,0.0
+Adenopathy_Posterior,0.0
+T_T4b,0.0
+Adenopathy_Left,0.0
+T_T3b,0.0
+Thyroid Function_Subclinical Hypothyroidism,0.0
+Physical Examination_Diffuse goiter,0.0
+T_T1b,0.0
+Physical Examination_Multinodular goiter,0.0
+Physical Examination_Normal,0.0
+Physical Examination_Single nodular goiter-left,0.0
+Physical Examination_Single nodular goiter-right,0.0
+Adenopathy_Extensive,0.0
+Pathology_Hurthel cell,0.0
+Pathology_Follicular,0.0
+Gender_F,0.0

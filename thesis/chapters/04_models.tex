@@ -1,0 +1,488 @@
+\chapter{Construction and optimization of prediction models}
+\label{chap:models}
+
+Building on the theory of Chapter~2 and on the data analysis and feature selection of
+Chapter~3, this chapter builds, tunes and evaluates three families of models for
+predicting recurrence: support vector machines (SVM), random forests (RF) and
+artificial neural networks (ANN). For each we discuss the configuration and the key
+hyper-parameters (the kernel of the SVM, the ensemble configuration of the forest, the
+architecture of the network), and we compare models trained on all 16 variables with
+models trained on the seven variables selected in
+Section~\ref{subsec:feature_selection}.
+
+\section{Evaluation protocol}
+\label{sec:protocol}
+
+All models share the same protocol.
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Data split.} The stratified split of Section~\ref{sec:data_preprocessing}
+  is used: 287 training patients (81 recurrences) and 96 test patients
+  (27 recurrences). The test set is used only for the final evaluation.
+  \item \textbf{Cross-validation.} Model choices (SVM kernel and hyper-parameters) are
+  made by stratified 5-fold cross-validation on the training set, with the area under
+  the ROC curve (AUC) as criterion. The AUC summarizes discrimination over all
+  thresholds and is robust to the class imbalance (28\% recurrence).
+  \item \textbf{Decision threshold.} Classifiers output a probability of recurrence,
+  usually turned into a decision with the threshold 0.5. In clinical use other
+  thresholds may be preferable, for example to balance missed recurrences and false
+  alarms. For each model we compute out-of-fold (OOF) probabilities for every
+  training patient by 5-fold cross-validation, and choose the threshold in
+  $\{0.10, 0.15, \dots, 0.90\}$ that maximizes the F1 score of these OOF predictions
+  (ties are broken toward 0.5). The test set is then evaluated at both 0.5 and the
+  selected threshold. Choosing the threshold on the test set itself would make the
+  reported results optimistic.
+  \item \textbf{Metrics.} We report accuracy, AUC, the F1 score, precision, recall
+  (sensitivity) and specificity, the confusion matrix and the ROC curve. Because the
+  test set contains only 96 patients (one misclassification changes the accuracy by
+  about one percentage point), 95\% confidence intervals of the test metrics are
+  estimated with 2000 bootstrap resamples of the test set.
+\end{enumerate}
+
+\section{Support vector machine}
+\label{sec:svm_model}
+
+Thanks to its ability to handle high-dimensional data, to capture non-linear patterns
+and to remain robust with small samples, the SVM is a popular supervised method in
+biomedical prediction \cite{cortes1995supportvector,borzooei2024machine}. It follows the
+principle of structural risk minimization, building the maximum-margin separating
+hyperplane and using kernels to handle non-linearly separable data. All SVMs use
+standardized age and one-hot encoded categorical variables, balanced class weights,
+and Platt scaling to output probabilities.
+
+\subsection{Choice of the kernel}
+\label{subsec:svm_kernel_selection}
+
+The kernel determines how the data are mapped into the feature space and therefore
+whether the model can learn the structure of the data. We compared the four usual
+kernels (linear, polynomial, RBF and sigmoid) with default hyper-parameters, on the
+full and on the selected feature sets, by 5-fold cross-validated AUC on the training
+set (Table~\ref{tab:svm_kernels} and Figure~\ref{fig:svm_kernels}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Cross-validated AUC of SVM kernels (mean $\pm$ standard deviation over 5 folds, training set).}
+  \label{tab:svm_kernels}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Kernel} & \textbf{All features (16)} & \textbf{Selected features (7)} & \textbf{Difference} \\
+    \midrule
+    Linear  & $0.9621 \pm 0.0298$ & $0.9688 \pm 0.0437$ & $+0.0067$ \\
+    Polynomial & $0.9713 \pm 0.0320$ & $0.9786 \pm 0.0201$ & $+0.0072$ \\
+    RBF     & $0.9783 \pm 0.0253$ & $\mathbf{0.9830 \pm 0.0173}$ & $+0.0047$ \\
+    Sigmoid & $0.9726 \pm 0.0211$ & $0.9788 \pm 0.0209$ & $+0.0062$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{svm_kernel_comparison.png}
+  \caption{SVM kernels compared on the two feature sets (5-fold cross-validated AUC).}
+  \label{fig:svm_kernels}
+\end{figure}
+
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Feature sets.} For all four kernels the selected feature set gives a
+  slightly higher mean AUC than the full set, so the hyper-parameters are tuned on
+  the selected features. The differences (0.005--0.007) are, however, much smaller
+  than the variability across folds.
+  \item \textbf{Kernels.} On the selected features the RBF kernel performs best,
+  followed by the sigmoid and polynomial kernels; the linear kernel is the weakest,
+  which suggests a mildly non-linear class boundary.
+  \item \textbf{Stability.} The standard deviations across folds (0.017--0.044) show
+  that the estimates are stable but that small differences between kernels should
+  not be over-interpreted.
+\end{enumerate}
+The two best kernels on the selected features, RBF and sigmoid, are tuned next.
+
+\subsection{Hyper-parameter tuning}
+\label{subsec:svm_param_tuning}
+
+The regularization parameter $C$ and the kernel parameters (the width $\gamma$, and
+for the sigmoid kernel the constant $r$, \texttt{coef0}) were tuned by grid search
+with 5-fold cross-validated AUC (Table~\ref{tab:svm_tuning}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{SVM grid search on the selected features.}
+  \label{tab:svm_tuning}
+  \begin{tabularx}{\linewidth}{@{}l l X l@{}}
+    \toprule
+    \textbf{Kernel} & \textbf{Hyper-parameter} & \textbf{Search space} & \textbf{Best value} \\
+    \midrule
+    \multirow{3}{*}{RBF}
+      & $C$ & 0.1, 1, 10, 100, 1000 & 1 \\
+      & $\gamma$ & scale, auto, 0.001, 0.01, 0.1, 1 & 0.1 \\
+      & \multicolumn{2}{l}{\textbf{best cross-validated AUC}} & \textbf{0.9863} \\
+    \midrule
+    \multirow{4}{*}{Sigmoid}
+      & $C$ & 0.1, 1, 10, 100 & 10 \\
+      & $\gamma$ & scale, auto, 0.01, 0.1, 1 & 0.01 \\
+      & $r$ (coef0) & 0.0, 0.1, 0.5, 1.0 & 1.0 \\
+      & \multicolumn{2}{l}{best cross-validated AUC} & 0.9857 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+With $C = 1$ and $\gamma = 0.1$ the RBF kernel reaches a cross-validated AUC of 0.9863,
+marginally above the tuned sigmoid kernel (0.9857). The final SVM therefore uses the
+RBF kernel with $C=1$, $\gamma=0.1$ on the seven selected features.
+
+\subsection{Evaluation}
+\label{subsec:svm_evaluation}
+
+\paragraph{Performance.} On the training set the model reaches an accuracy of
+0.9686, an AUC of 0.9957 and an F1 score of 0.9448; on the test set, an accuracy of
+0.9688 (95\% CI 0.927--1.000), an AUC of 0.9783 (0.931--1.000) and an F1 score of
+0.9434 (0.864--1.000). Accuracy and F1 are essentially identical on both sets and
+the AUC decreases by 0.017, so the model does not overfit noticeably.
+Table~\ref{tab:svm_report} gives the per-class results on the test set.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{SVM classification report on the test set (threshold 0.5).}
+  \label{tab:svm_report}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1 score} & \textbf{Support} \\
+    \midrule
+    No recurrence & 0.97 & 0.99 & 0.98 & 69 \\
+    Recurrence & 0.96 & 0.93 & 0.94 & 27 \\
+    \midrule
+    Accuracy & & & 0.97 & 96 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The model identifies almost all patients without recurrence (recall 0.99, precision
+0.97) and detects recurrence well (precision 0.96, recall 0.93, F1 0.94).
+
+\paragraph{Confusion matrix and ROC curve.} At the threshold 0.5, among the 96 test
+patients the model correctly classifies 68 patients without and 25 patients with
+recurrence; one patient without recurrence is predicted to recur and two recurrences
+are missed (Figure~\ref{fig:svm_confusion}). The ROC curves of
+Figure~\ref{fig:svm_roc} show a test AUC of 0.9783.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{svm_confusion.png}
+  \caption{SVM confusion matrices on the test set at the default threshold (left) and at the training-selected threshold 0.15 (right).}
+  \label{fig:svm_confusion}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.43\linewidth}
+    \includegraphics[width=\linewidth]{svm_roc.png}
+    \caption{ROC curves}
+    \label{fig:svm_roc}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.55\linewidth}
+    \includegraphics[width=\linewidth]{svm_threshold.png}
+    \caption{Out-of-fold metrics versus threshold}
+    \label{fig:svm_threshold}
+  \end{subfigure}
+  \caption{SVM: ROC curves on the training and test sets, and threshold selection on the training set.}
+\end{figure}
+
+\paragraph{Decision threshold.} The out-of-fold F1 score on the training set is
+maximal at the threshold 0.15 (Figure~\ref{fig:svm_threshold}; OOF F1 0.8966,
+sensitivity 0.9630, specificity 0.9272). Applied to the test set, this threshold does
+not improve the results: the sensitivity is unchanged (0.9259), the specificity
+decreases from 0.9855 to 0.9565 and the F1 score from 0.9434 to 0.9091. The OOF
+F1 curve is in fact very flat between 0.15 and 0.5, so the probability estimates of
+the SVM carry little information for fine threshold tuning, and the default
+threshold is preferable for this model.
+
+\paragraph{Feature importance.} The final SVM uses a non-linear RBF kernel, whose
+decision function is defined in the induced feature space; the contribution of each
+clinical variable cannot be read from coefficients. Feature importance is therefore
+analysed with the random forest.
+
+\section{Random forest}
+\label{sec:rf_model}
+
+Random forests combine many decision trees, which gives high accuracy, robustness to
+overfitting and no need for feature scaling \cite{breiman2001random}. They also
+provide an intrinsic measure of feature importance, which complements the
+non-linear SVM.
+
+\subsection{Ensemble configuration}
+\label{subsec:rf_strategy_baseline}
+
+The forest relies on two sources of randomness: each tree is trained on a bootstrap
+sample, and each split considers only a random subset of the features, which
+decorrelates the trees and reduces the variance of the ensemble. Given the small
+sample, we use a deliberately conservative, strongly regularized configuration:
+50 trees of maximal depth 3, at least 15 samples to split a node and 10 samples per
+leaf, cost-complexity pruning ($\alpha = 0.02$), $\sqrt{p}$ features per split and
+balanced class weights. The out-of-bag samples give an internal estimate of
+performance. Categorical variables are one-hot encoded and age is used unscaled.
+
+\subsection{Feature importance}
+\label{subsec:rf_feature_importance}
+
+Figure~\ref{fig:rf_importance} shows the ten most important one-hot features of a
+forest fitted to the training set, measured by the mean decrease in Gini impurity.
+The two leading features are an excellent response (0.220) and a structural
+incomplete response (0.218) to initial treatment, followed by a low ATA risk (0.094),
+N0 stage (0.072), no adenopathy (0.062), multifocality (0.057), N1b stage (0.057),
+intermediate ATA risk, T2 stage and clinical stage I. Summed over the levels of each
+variable, treatment response accounts for 46\% of the total importance, followed by
+ATA risk (14\%), N stage (13\%), adenopathy (8\%) and focality (7\%), in agreement
+with clinical knowledge that the response to initial therapy is the key indicator of
+later recurrence.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{rf_feature_importance.png}
+  \caption{Random forest feature importance (ten most important one-hot features, training set).}
+  \label{fig:rf_importance}
+\end{figure}
+
+\subsection{Model construction and evaluation}
+
+\paragraph{Random forest on all features.} The forest trained on the 16 variables
+reaches a training accuracy of 0.9373 and AUC of 0.9853, an out-of-bag accuracy of
+0.9094, a cross-validated AUC of $0.9823 \pm 0.0136$, and on the test set an accuracy
+of 0.9375 (95\% CI 0.885--0.979), an AUC of 0.9936 (0.980--1.000) and an F1 score of
+0.8966 (0.800--0.967). Test performance is as good as training performance, showing
+no overfitting, which can be attributed to the strong regularization of the trees.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Random forest classification reports on the test set (threshold 0.5).}
+  \label{tab:rf_reports}
+  \begin{tabular}{llcccc}
+    \toprule
+    \textbf{Features} & \textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1 score} & \textbf{Support} \\
+    \midrule
+    \multirow{2}{*}{All (16)} & No recurrence & 0.98 & 0.93 & 0.96 & 69 \\
+                              & Recurrence & 0.84 & 0.96 & 0.90 & 27 \\
+    \midrule
+    \multirow{2}{*}{Selected (7)} & No recurrence & 0.98 & 0.93 & 0.96 & 69 \\
+                                  & Recurrence & 0.84 & 0.96 & 0.90 & 27 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At the threshold 0.5 the forest detects 26 of the 27 recurrences (recall 0.96) but
+predicts recurrence for 5 of the 69 patients without it (precision 0.84)
+(Table~\ref{tab:rf_reports}, Figure~\ref{fig:rf_all}). The training-selected
+threshold is 0.60: on the test set it removes four of the five false alarms
+(specificity 0.9855) at the cost of three additional missed recurrences
+(sensitivity 0.8519), raising the accuracy to 0.9479 and the F1 score slightly to
+0.9020.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{rf_all_confusion.png}
+  \begin{subfigure}{0.43\linewidth}
+    \includegraphics[width=\linewidth]{rf_all_roc.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.55\linewidth}
+    \includegraphics[width=\linewidth]{rf_all_threshold.png}
+  \end{subfigure}
+  \caption{Random forest on all features: test confusion matrices at 0.5 and at the training-selected threshold 0.60 (top), ROC curves (bottom left) and threshold selection on the training set (bottom right).}
+  \label{fig:rf_all}
+\end{figure}
+
+\paragraph{Random forest on the selected features.} With the same configuration on
+the seven selected variables, the forest reaches a training AUC of 0.9853, an
+out-of-bag accuracy of 0.9233 and a cross-validated AUC of $0.9787 \pm 0.0149$; on
+the test set its accuracy is 0.9375 and its AUC 0.9911 (0.975--0.9995). Its test
+predictions at 0.5 coincide with those of the full model (one missed recurrence and
+five false alarms; Table~\ref{tab:rf_reports}, Figure~\ref{fig:rf_selected}), and the
+training-selected threshold is the default 0.5.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.52\linewidth}
+    \includegraphics[width=\linewidth]{rf_selected_confusion.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.40\linewidth}
+    \includegraphics[width=\linewidth]{rf_selected_roc.png}
+  \end{subfigure}
+  \caption{Random forest on the selected features: test confusion matrices and ROC curves.}
+  \label{fig:rf_selected}
+\end{figure}
+
+\paragraph{Comparison.} Table~\ref{tab:rf_comparison} summarizes the two forests.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Random forests on all and on the selected features.}
+  \label{tab:rf_comparison}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Metric} & \textbf{All features (16)} & \textbf{Selected features (7)} \\
+    \midrule
+    Training AUC & 0.9853 & 0.9853 \\
+    Test AUC & 0.9936 & 0.9911 \\
+    Training accuracy & 0.9373 & 0.9373 \\
+    Test accuracy (threshold 0.5) & 0.9375 & 0.9375 \\
+    Out-of-bag accuracy & 0.9094 & 0.9233 \\
+    Cross-validated AUC & $0.9823 \pm 0.0136$ & $0.9787 \pm 0.0149$ \\
+    Training-selected threshold & 0.60 & 0.50 \\
+    Test F1 at selected threshold & 0.9020 & 0.8966 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item The full model has a slightly higher test AUC and cross-validated AUC; the
+  model with seven variables has a slightly higher out-of-bag accuracy. Their
+  accuracy at 0.5 is identical, and all differences are within the uncertainty of
+  the estimates.
+  \item Both models show essentially no gap between training and test performance,
+  owing to the shallow, pruned trees.
+  \item The seven selected variables thus preserve almost all of the predictive
+  information of the sixteen candidates: removing nine variables costs at most
+  0.003 of test AUC.
+\end{itemize}
+
+\section{Artificial neural network}
+\label{sec:ann_model}
+
+Neural networks, in particular multilayer perceptrons, are attractive for biomedical
+data because of their capacity to model non-linear relations and to learn feature
+representations from data; with non-linear activations they can approximate any
+continuous function.
+
+\subsection{Architecture}
+\label{subsec:ann_structure}
+
+Given the size of the dataset we use a compact feed-forward network with one hidden
+layer of 37 neurons with ReLU activation. To improve generalization, the hidden
+layer is followed by dropout with probability 0.5, which randomly sets half of the
+hidden outputs to zero during training and forces the network to learn robust
+representations, and its weights carry an L2 penalty with coefficient $10^{-3}$. The
+output layer has a single neuron with sigmoid activation, whose output is the
+probability of recurrence. The input dimension is 55 for the full feature set and
+31 for the selected set (one-hot indicators and standardized age). The network is
+implemented in PyTorch with all random seeds fixed.
+
+\subsection{Training}
+\label{subsec:ann_training}
+
+The network is trained with the Adam optimizer, which combines momentum and
+adaptive learning rates and usually converges quickly and stably, with an initial
+learning rate of $10^{-3}$. The loss is the binary cross-entropy plus the L2 penalty.
+Training uses mini-batches of 16 samples and at most 50 epochs; a stratified 20\% of
+the data used for training is held out as a validation set, and two mechanisms
+control training:
+\begin{itemize}
+  \item \textbf{early stopping}: training stops when the validation loss has not
+  improved for 10 consecutive epochs, and the weights with the lowest validation
+  loss are restored;
+  \item \textbf{learning-rate decay}: when the validation loss has not improved for
+  5 epochs, the learning rate is multiplied by 0.2, down to a minimum of $10^{-4}$.
+\end{itemize}
+
+\subsection{Evaluation}
+\label{subsec:ann_evaluation}
+
+\paragraph{Training process.} Figure~\ref{fig:ann_history} shows the loss and
+accuracy during training. Both networks converge smoothly; the network on all
+features is stopped early after 39 epochs, the network on the selected features
+after 49 epochs.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{ann_training_history.png}
+  \caption{Training history of the neural networks (training and validation loss and accuracy).}
+  \label{fig:ann_history}
+\end{figure}
+
+\paragraph{Performance.} Table~\ref{tab:ann_performance} summarizes both networks.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Neural network performance.}
+  \label{tab:ann_performance}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Metric} & \textbf{All features (16)} & \textbf{Selected features (7)} \\
+    \midrule
+    Training accuracy & 0.9512 & 0.9652 \\
+    Test accuracy (threshold 0.5) & 0.9688 & 0.9375 \\
+    Training AUC & 0.9890 & 0.9921 \\
+    Test AUC & 0.9925 & 0.9901 \\
+    Cross-validated AUC & $0.9796 \pm 0.0148$ & $0.9851 \pm 0.0116$ \\
+    Test F1 (threshold 0.5) & 0.9434 & 0.8800 \\
+    Training-selected threshold & 0.25 & 0.45 \\
+    Test accuracy at selected threshold & 0.9271 & 0.9688 \\
+    Test F1 at selected threshold & 0.8814 & 0.9455 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Both networks discriminate very well on the test set (AUC 0.9925 and 0.9901), and
+their training and test AUC are close, so neither overfits. The network on the
+selected features has the higher cross-validated AUC, the network on all features the
+higher test AUC; the difference is within the uncertainty of either estimate.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Neural network classification reports on the test set.}
+  \label{tab:ann_reports}
+  \begin{tabular}{lllcccc}
+    \toprule
+    \textbf{Features} & \textbf{Threshold} & \textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1 score} & \textbf{Support} \\
+    \midrule
+    \multirow{4}{*}{All (16)} & \multirow{2}{*}{0.50} & No recurrence & 0.97 & 0.99 & 0.98 & 69 \\
+                              &                       & Recurrence & 0.96 & 0.93 & 0.94 & 27 \\
+                              & \multirow{2}{*}{0.25} & No recurrence & 0.98 & 0.91 & 0.95 & 69 \\
+                              &                       & Recurrence & 0.81 & 0.96 & 0.88 & 27 \\
+    \midrule
+    \multirow{4}{*}{Selected (7)} & \multirow{2}{*}{0.50} & No recurrence & 0.93 & 0.99 & 0.96 & 69 \\
+                                  &                       & Recurrence & 0.96 & 0.81 & 0.88 & 27 \\
+                                  & \multirow{2}{*}{0.45} & No recurrence & 0.99 & 0.97 & 0.98 & 69 \\
+                                  &                       & Recurrence & 0.93 & 0.96 & 0.95 & 27 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Confusion matrices and thresholds.} At 0.5 the network on all features
+misses two recurrences and raises one false alarm, while the network on the selected
+features misses five recurrences and raises one false alarm
+(Table~\ref{tab:ann_reports}, Figure~\ref{fig:ann_confusion}). The thresholds
+selected on the training set behave differently for the two networks
+(Figure~\ref{fig:ann_threshold}):
+\begin{itemize}
+  \item for the selected features, the threshold 0.45 recovers four of the five missed
+  recurrences on the test set (sensitivity 0.9630, specificity 0.9710), raising the
+  accuracy to 0.9688 and the F1 score to 0.9455 (95\% CI 0.872--1.000);
+  \item for all features, the threshold 0.25 increases the sensitivity to 0.9630 but
+  produces six false alarms, so that the F1 score drops from 0.9434 to 0.8814.
+\end{itemize}
+Lowering the threshold trades false alarms for missed recurrences; whether this
+trade-off pays off on the test set depends on the model, and with 27 recurrences in
+the test set a single patient changes the sensitivity by 0.037.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{ann_all_confusion.png}
+  \includegraphics[width=0.75\linewidth]{ann_selected_confusion.png}
+  \caption{Neural network confusion matrices on the test set: all features (top, thresholds 0.5 and 0.25) and selected features (bottom, thresholds 0.5 and 0.45).}
+  \label{fig:ann_confusion}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{ann_all_threshold.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{ann_selected_threshold.png}
+  \end{subfigure}
+  \caption{Threshold selection for the neural networks on out-of-fold training predictions: all features (left) and selected features (right).}
+  \label{fig:ann_threshold}
+\end{figure}

@@ -1,0 +1,265 @@
+{
+  "n_patients": 383,
+  "n_duplicate_rows": 19,
+  "missing_values": 0,
+  "age": {
+    "mean": 40.866840731070496,
+    "std": 15.134493807858814,
+    "q1": 29.0,
+    "median": 37.0,
+    "q3": 51.0,
+    "min": 15,
+    "max": 82,
+    "under_20": 7,
+    "80_plus": 6
+  },
+  "recurrence_rate": 0.2819843342036554,
+  "crosstabs": {
+    "Gender": {
+      "F": {
+        "No": 246,
+        "Yes": 66
+      },
+      "M": {
+        "No": 29,
+        "Yes": 42
+      }
+    },
+    "Smoking": {
+      "No": {
+        "No": 259,
+        "Yes": 75
+      },
+      "Yes": {
+        "No": 16,
+        "Yes": 33
+      }
+    },
+    "Hx Smoking": {
+      "No": {
+        "No": 261,
+        "Yes": 94
+      },
+      "Yes": {
+        "No": 14,
+        "Yes": 14
+      }
+    },
+    "Hx Radiothreapy": {
+      "No": {
+        "No": 274,
+        "Yes": 102
+      },
+      "Yes": {
+        "No": 1,
+        "Yes": 6
+      }
+    },
+    "Thyroid Function": {
+      "Euthyroid": {
+        "No": 234,
+        "Yes": 98
+      },
+      "Clinical Hyperthyroidism": {
+        "No": 17,
+        "Yes": 3
+      },
+      "Subclinical Hypothyroidism": {
+        "No": 9,
+        "Yes": 5
+      },
+      "Clinical Hypothyroidism": {
+        "No": 10,
+        "Yes": 2
+      },
+      "Subclinical Hyperthyroidism": {
+        "No": 5,
+        "Yes": 0
+      }
+    },
+    "Physical Examination": {
+      "Multinodular goiter": {
+        "No": 88,
+        "Yes": 52
+      },
+      "Single nodular goiter-right": {
+        "No": 112,
+        "Yes": 28
+      },
+      "Single nodular goiter-left": {
+        "No": 63,
+        "Yes": 26
+      },
+      "Normal": {
+        "No": 5,
+        "Yes": 2
+      },
+      "Diffuse goiter": {
+        "No": 7,
+        "Yes": 0
+      }
+    },
+    "Adenopathy": {
+      "No": {
+        "No": 247,
+        "Yes": 30
+      },
+      "Right": {
+        "No": 18,
+        "Yes": 30
+      },
+      "Bilateral": {
+        "No": 5,
+        "Yes": 27
+      },
+      "Left": {
+        "No": 5,
+        "Yes": 12
+      },
+      "Extensive": {
+        "No": 0,
+        "Yes": 7
+      },
+      "Posterior": {
+        "No": 0,
+        "Yes": 2
+      }
+    },
+    "Pathology": {
+      "Papillary": {
+        "No": 197,
+        "Yes": 90
+      },
+      "Micropapillary": {
+        "No": 48,
+        "Yes": 0
+      },
+      "Follicular": {
+        "No": 16,
+        "Yes": 12
+      },
+      "Hurthel cell": {
+        "No": 14,
+        "Yes": 6
+      }
+    },
+    "Focality": {
+      "Uni-Focal": {
+        "No": 209,
+        "Yes": 38
+      },
+      "Multi-Focal": {
+        "No": 66,
+        "Yes": 70
+      }
+    },
+    "Risk": {
+      "Low": {
+        "No": 237,
+        "Yes": 12
+      },
+      "Intermediate": {
+        "No": 38,
+        "Yes": 64
+      },
+      "High": {
+        "No": 0,
+        "Yes": 32
+      }
+    },
+    "T": {
+      "T1a": {
+        "No": 48,
+        "Yes": 1
+      },
+      "T1b": {
+        "No": 38,
+        "Yes": 5
+      },
+      "T2": {
+        "No": 131,
+        "Yes": 20
+      },
+      "T3a": {
+        "No": 55,
+        "Yes": 41
+      },
+      "T3b": {
+        "No": 2,
+        "Yes": 14
+      },
+      "T4a": {
+        "No": 1,
+        "Yes": 19
+      },
+      "T4b": {
+        "No": 0,
+        "Yes": 8
+      }
+    },
+    "N": {
+      "N0": {
+        "No": 241,
+        "Yes": 27
+      },
+      "N1a": {
+        "No": 12,
+        "Yes": 10
+      },
+      "N1b": {
+        "No": 22,
+        "Yes": 71
+      }
+    },
+    "M": {
+      "M0": {
+        "No": 275,
+        "Yes": 90
+      },
+      "M1": {
+        "No": 0,
+        "Yes": 18
+      }
+    },
+    "Stage": {
+      "I": {
+        "No": 268,
+        "Yes": 65
+      },
+      "II": {
+        "No": 7,
+        "Yes": 25
+      },
+      "III": {
+        "No": 0,
+        "Yes": 4
+      },
+      "IVA": {
+        "No": 0,
+        "Yes": 3
+      },
+      "IVB": {
+        "No": 0,
+        "Yes": 11
+      }
+    },
+    "Response": {
+      "Excellent": {
+        "No": 207,
+        "Yes": 1
+      },
+      "Structural Incomplete": {
+        "No": 2,
+        "Yes": 89
+      },
+      "Indeterminate": {
+        "No": 54,
+        "Yes": 7
+      },
+      "Biochemical Incomplete": {
+        "No": 12,
+        "Yes": 11
+      }
+    }
+  }
+}

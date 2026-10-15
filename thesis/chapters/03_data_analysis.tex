@@ -1,0 +1,448 @@
+\chapter{Data processing and analysis of recurrence factors}
+
+\section{Dataset and preprocessing}
+
+The data come from the \emph{Differentiated Thyroid Cancer Recurrence} dataset of the
+UCI Machine Learning Repository \cite{shivaborzooei2023differentiated}, collected for
+the 15-year cohort study of Borzooei et al.\ \cite{borzooei2024machine}. It contains
+383 patients with differentiated thyroid cancer and 16 candidate predictors: age at
+diagnosis, sex, current smoking, smoking history, history of head and neck
+radiotherapy, thyroid function (euthyroid, clinical or subclinical hypo- or
+hyperthyroidism), physical examination findings (single nodular goitre left or
+right, multinodular goitre, diffuse goitre or normal), adenopathy on examination
+(none, right, left, bilateral, extensive, posterior), pathological subtype
+(papillary, micropapillary, follicular, Hürthle cell), focality (uni- or
+multifocal), ATA risk category (low, intermediate, high), T, N and M stage, clinical
+stage, and response to initial treatment (excellent, indeterminate, biochemical
+incomplete, structural incomplete). The outcome is recurrence (yes/no).
+Table~\ref{tab:descriptive} summarizes the variables.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Descriptive statistics of the 383 patients (mode and its count for categorical variables).}
+  \label{tab:descriptive}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llr@{\hspace{1.5em}}llr}
+    \toprule
+    \textbf{Variable} & \textbf{Mode / mean} & \textbf{Count} & \textbf{Variable} & \textbf{Mode / mean} & \textbf{Count} \\
+    \midrule
+    Age & $40.87 \pm 15.13$ & -- & Gender & Female & 312 \\
+    Smoking & No & 334 & Smoking history & No & 355 \\
+    Radiotherapy history & No & 376 & Thyroid function & Euthyroid & 332 \\
+    Physical exam.\ & Multinodular goitre & 140 & Adenopathy & No & 277 \\
+    Pathology & Papillary & 287 & Focality & Unifocal & 247 \\
+    ATA risk & Low & 249 & T stage & T2 & 151 \\
+    N stage & N0 & 268 & M stage & M0 & 365 \\
+    Clinical stage & I & 333 & Treatment response & Excellent & 208 \\
+    Recurrence & No & 275 & & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Distributions}
+
+Figures~\ref{fig:age_distribution} and \ref{fig:gender_counts} show the distribution
+of age, sex and recurrence:
+\begin{enumerate}[label=(\arabic*)]
+  \item the interquartile range of age is 29--51 years (median 37), so half of the
+  patients are in this range;
+  \item only 7 patients are younger than 20 and 6 are 80 or older;
+  \item women form the large majority (312 patients, 81.5\%) and men number 71;
+  \item 108 patients (28.2\%) experienced a recurrence.
+\end{enumerate}
+The boxplot of Figure~\ref{fig:age_distribution} also shows that patients with
+recurrence are older (median 44.5 versus 36 years).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{age_distribution.png}
+  \caption{Age distribution (left) and age by recurrence status (right).}
+  \label{fig:age_distribution}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{gender_recurrence_counts.png}
+  \caption{Distribution of sex and of recurrence.}
+  \label{fig:gender_counts}
+\end{figure}
+
+The ages of men and women differ: neither group is normally distributed
+(Shapiro--Wilk $p < 10^{-9}$ for women and $p = 0.013$ for men) and the variances
+differ (Levene $p = 0.009$), so a Mann--Whitney U test was used. It shows that men
+are older than women (mean 46.8 versus 39.5 years, $p = 1.33\times10^{-3}$).
+
+\subsection{Missing values and duplicates}
+
+None of the 17 variables has missing values, which is uncommon for clinical data;
+all records can therefore be used directly, without imputation. The dataset contains
+19 rows that duplicate another row exactly. Since all variables except age are
+categorical, distinct patients can share identical records, so the duplicates were
+kept, but their possible presence in both the training and the test set is noted
+among the limitations (Section~\ref{sec:limitations}).
+
+\subsection{Preprocessing}
+\label{sec:data_preprocessing}
+
+\paragraph{Encoding.} Most learning algorithms require numerical inputs. For the
+prediction models of Chapter~\ref{chap:models}, every categorical variable is
+one-hot encoded (one indicator per level), so that no artificial order is imposed on
+nominal variables such as pathology or treatment response, and age is standardized
+for the SVM and the neural network. For descriptive correlation analyses, a single
+numerical code per variable is used: ordered variables keep their clinical order
+(ATA risk: low $<$ intermediate $<$ high; T: T1a $<\dots<$ T4b; N: N0 $<$ N1a $<$
+N1b; M: M0 $<$ M1; stage: I $<\dots<$ IVB) and binary variables are coded 0/1.
+
+\paragraph{Age groups.} To describe the association of age with the other variables
+in a contingency-table analysis (Section~\ref{subsec:multicollinearity}), age is also
+grouped into bands of ten years (below 20, 20--29, \dots, 70 and above). The models
+use age as a continuous variable.
+
+\paragraph{Training and test sets.} All modelling uses one stratified split into a
+training set of 287 patients (75\%) and a test set of 96 patients (25\%), each with
+the same recurrence rate (81 and 27 recurrences respectively). Feature selection,
+hyper-parameter tuning and threshold selection use the training set only.
+
+\section{Analysis of factors associated with recurrence}
+
+\subsection{Univariate analysis}
+
+We first examine the relation between each variable and recurrence.
+Figures~\ref{fig:recurrence_by_gender_smoking} and~\ref{fig:recurrence_by_clinical}
+show the number of patients with and without recurrence for several factors.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{recurrence_by_gender.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{recurrence_by_smoking.png}
+  \end{subfigure}
+  \caption{Recurrence by sex (left) and by smoking status (right).}
+  \label{fig:recurrence_by_gender_smoking}
+\end{figure}
+
+\paragraph{Sex and recurrence.} Among women, 66 of 312 (21.2\%) had a recurrence;
+among men, 42 of 71 (59.2\%) (Table~\ref{tab:gender_recurrence}). The null hypothesis
+$H_0$ that recurrence does not depend on sex is rejected by the chi-square test
+($\chi^2 = 39.40$, $p = 3.46\times10^{-10}$).
+
+\paragraph{Smoking and recurrence.} Among non-smokers, 75 of 334 (22.5\%) had a
+recurrence, against 33 of 49 (67.3\%) among smokers
+(Table~\ref{tab:smoking_recurrence}); independence is again rejected
+($\chi^2 = 40.34$, $p = 2.13\times10^{-10}$).
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{minipage}{0.45\linewidth}
+    \centering
+    \caption{Sex and recurrence.}
+    \label{tab:gender_recurrence}
+    \begin{tabular}{lcc}
+      \toprule
+      \textbf{Sex} & \textbf{No recurrence} & \textbf{Recurrence} \\
+      \midrule
+      Female & 246 & 66 \\
+      Male & 29 & 42 \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}\hfill
+  \begin{minipage}{0.45\linewidth}
+    \centering
+    \caption{Smoking and recurrence.}
+    \label{tab:smoking_recurrence}
+    \begin{tabular}{lcc}
+      \toprule
+      \textbf{Smoking} & \textbf{No recurrence} & \textbf{Recurrence} \\
+      \midrule
+      No & 259 & 75 \\
+      Yes & 16 & 33 \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{recurrence_by_response.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{recurrence_by_risk.png}
+  \end{subfigure}
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{recurrence_by_stage.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{recurrence_by_pathology.png}
+  \end{subfigure}
+  \caption{Recurrence by treatment response, ATA risk, clinical stage and pathology.}
+  \label{fig:recurrence_by_clinical}
+\end{figure}
+
+\paragraph{Other factors.} Table~\ref{tab:univariate} lists all univariate tests.
+Age was compared between patients with and without recurrence with a Mann--Whitney
+U test (both groups are non-normal and their variances differ); the categorical
+variables were tested with the chi-square test of independence, and the strength of
+association is reported by the bias-corrected Cramér's V. For some variables with
+rare levels (adenopathy, T and clinical stage, thyroid function) a part of the
+expected cell counts is below five, so their $p$-values are approximate; the
+associations are nevertheless so strong that the conclusions are unaffected.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Univariate association of each variable with recurrence (sorted by strength).}
+  \label{tab:univariate}
+  \begin{tabular}{llrrr}
+    \toprule
+    \textbf{Variable} & \textbf{Test} & \textbf{Statistic} & \textbf{$p$-value} & \textbf{Cramér's V} \\
+    \midrule
+    Treatment response & $\chi^2$, df = 3 & 309.47 & $8.86\times10^{-67}$ & 0.896 \\
+    ATA risk & $\chi^2$, df = 2 & 208.83 & $4.51\times10^{-46}$ & 0.736 \\
+    N stage & $\chi^2$, df = 2 & 153.19 & $5.44\times10^{-34}$ & 0.629 \\
+    Adenopathy & $\chi^2$, df = 5 & 157.04 & $4.22\times10^{-32}$ & 0.631 \\
+    T stage & $\chi^2$, df = 6 & 141.29 & $5.35\times10^{-28}$ & 0.595 \\
+    Clinical stage & $\chi^2$, df = 4 & 97.62 & $3.16\times10^{-20}$ & 0.495 \\
+    Focality & $\chi^2$, df = 1 & 54.64 & $1.45\times10^{-13}$ & 0.381 \\
+    M stage & $\chi^2$, df = 1 & 44.44 & $2.62\times10^{-11}$ & 0.351 \\
+    Smoking & $\chi^2$, df = 1 & 40.34 & $2.13\times10^{-10}$ & 0.330 \\
+    Sex & $\chi^2$, df = 1 & 39.40 & $3.46\times10^{-10}$ & 0.325 \\
+    Age & Mann--Whitney U & 10820 & $3.55\times10^{-5}$ & -- \\
+    Pathology & $\chi^2$, df = 3 & 23.27 & $3.55\times10^{-5}$ & 0.230 \\
+    Radiotherapy history & $\chi^2$, df = 1 & 8.94 & $2.80\times10^{-3}$ & 0.167 \\
+    Physical examination & $\chi^2$, df = 4 & 12.97 & $1.14\times10^{-2}$ & 0.153 \\
+    Smoking history & $\chi^2$, df = 1 & 5.98 & $1.45\times10^{-2}$ & 0.126 \\
+    Thyroid function & $\chi^2$, df = 4 & 5.15 & $0.272$ & 0.055 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At the 5\% level, every variable except thyroid function is associated with
+recurrence. Response to initial treatment is by far the strongest factor: only 1 of
+208 patients with an excellent response recurred, against 89 of 91 with a structural
+incomplete response (Figure~\ref{fig:recurrence_by_clinical}). Age is also
+associated with recurrence (point-biserial correlation $r = 0.26$,
+$p = 2.8\times10^{-7}$).
+
+\subsection{Interaction between smoking and sex}
+
+The analysis above suggests that smoking and sex might interact, since both are
+associated with recurrence and men smoke much more often than women. We fitted the
+logistic model
+\begin{equation}
+  \operatorname{logit} P(\text{recurrence}) = \beta_0 + \beta_1\,\text{male} + \beta_2\,\text{smoking} + \beta_3\,\text{male}\times\text{smoking}
+\end{equation}
+and tested $H_0\colon \beta_3 = 0$ (Table~\ref{tab:interaction}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Logistic regression with a sex $\times$ smoking interaction.}
+  \label{tab:interaction}
+  \begin{tabular}{lrrrr}
+    \toprule
+    \textbf{Term} & \textbf{Coefficient} & \textbf{Std.\ error} & \textbf{$z$} & \textbf{$p$-value} \\
+    \midrule
+    Intercept & $-1.399$ & 0.144 & $-9.703$ & $<0.001$ \\
+    Male & 1.334 & 0.387 & 3.445 & $<0.001$ \\
+    Smoking & 2.092 & 0.722 & 2.899 & 0.004 \\
+    Male $\times$ smoking & $-1.296$ & 0.874 & $-1.483$ & 0.138 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+With $p = 0.138 > 0.05$, $H_0$ cannot be rejected: the interaction is not
+significant, i.e.\ there is no evidence that the joint effect of being male and
+smoking differs from the combination of the two separate effects. Most factors are
+thus individually associated with recurrence, and multivariable models are needed
+to study their joint effect.
+
+\subsection{Associations between predictors and multicollinearity}
+\label{subsec:multicollinearity}
+
+Multicollinearity, i.e.\ strong dependence between predictors, can
+\begin{enumerate}[label=(\arabic*)]
+  \item bias the estimated importance of factors, correlated factors sharing (and
+  partly masking) each other's explanatory power;
+  \item inflate the standard errors of regression coefficients, so that important
+  factors may wrongly appear non-significant;
+  \item obscure causal interpretation.
+\end{enumerate}
+
+\paragraph{Pairwise associations.} Since almost all predictors are categorical, we
+measure pairwise dependence with the bias-corrected Cramér's V, which lies between 0
+(independence) and 1 (perfect association); age enters through ten-year bands.
+Figure~\ref{fig:association_matrix} shows that
+\begin{enumerate}[label=(\arabic*)]
+  \item treatment response (0.90), ATA risk (0.74), N stage and adenopathy (0.63)
+  and T stage (0.60) are the variables most associated with recurrence;
+  \item the staging variables are strongly related to each other: M stage and
+  clinical stage (0.75), ATA risk and T stage (0.69), ATA risk and M stage (0.64),
+  adenopathy and N stage (0.62), pathology and T stage (0.57), which is expected
+  because these indicators are building blocks of the same staging systems;
+  \item sex and smoking are also associated (0.62).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{association_matrix.png}
+  \caption{Pairwise association between variables (bias-corrected Cramér's V).}
+  \label{fig:association_matrix}
+\end{figure}
+
+\paragraph{Generalized variance inflation factors.} Pairwise measures cannot detect
+dependence on combinations of several variables. The variance inflation factor of a
+predictor $j$,
+\begin{equation}
+  \mathrm{VIF}_j = \frac{1}{1 - R_j^2},
+\end{equation}
+where $R_j^2$ is the coefficient of determination of the regression of $j$ on all
+other predictors (with an intercept), measures how much the variance of its
+coefficient is inflated by collinearity. Usual rules of thumb are: $\mathrm{VIF}=1$,
+no collinearity; $1<\mathrm{VIF}<5$, moderate and usually acceptable;
+$5\le\mathrm{VIF}<10$, high; $\mathrm{VIF}\ge10$, severe.
+
+A categorical variable with $k$ levels enters a model as $k-1$ indicator columns,
+for which the ordinary VIF is not defined. We therefore use the generalized VIF of
+Fox and Monette, $\mathrm{GVIF}_j = \det R_{jj}\,\det R_{-j,-j}/\det R$, where $R$ is
+the correlation matrix of all indicator columns and $R_{jj}$, $R_{-j,-j}$ its blocks
+for variable $j$ and for the others. Since $\mathrm{GVIF}$ grows with the number of
+columns, variables are compared through $\mathrm{GVIF}^{1/(2\,\mathrm{df})}$, whose
+square is directly comparable to an ordinary VIF (Table~\ref{tab:gvif}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Generalized variance inflation factors (df = number of indicator columns).}
+  \label{tab:gvif}
+  \begin{tabular}{lrrr@{\hspace{2.5em}}lrrr}
+    \toprule
+    \textbf{Variable} & \textbf{df} & \textbf{GVIF} & \textbf{VIF eq.} & \textbf{Variable} & \textbf{df} & \textbf{GVIF} & \textbf{VIF eq.} \\
+    \midrule
+    ATA risk & 2 & 17.27 & 4.16 & Radiotherapy history & 1 & 1.90 & 1.90 \\
+    M stage & 1 & 3.57 & 3.57 & Sex & 1 & 1.88 & 1.88 \\
+    Pathology & 3 & 27.85 & 3.03 & Age & 1 & 1.82 & 1.82 \\
+    N stage & 2 & 7.95 & 2.82 & Focality & 1 & 1.80 & 1.80 \\
+    T stage & 6 & 245.52 & 2.50 & Adenopathy & 5 & 15.09 & 1.72 \\
+    Smoking & 1 & 2.28 & 2.28 & Treatment response & 3 & 3.73 & 1.55 \\
+    Clinical stage & 4 & 13.36 & 1.91 & Smoking history & 1 & 1.40 & 1.40 \\
+    & & & & Physical examination & 4 & 2.52 & 1.26 \\
+    & & & & Thyroid function & 4 & 1.99 & 1.19 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize VIF eq.\ $= \big(\mathrm{GVIF}^{1/(2\,\mathrm{df})}\big)^2$.
+\end{table}
+
+All VIF equivalents are below 5: there is no severe multicollinearity, but the
+staging variables (ATA risk, M, N and T stage, pathology) show moderate redundancy,
+ATA risk having the largest value (4.16). This is consistent with the pairwise
+associations: the ATA risk category is itself defined from tumour extent, nodal and
+distant metastasis and histology. Deleting variables with high VIF would discard
+clinical information, and VIF analysis does not by itself select the relevant
+predictors; we therefore use a method that handles redundant predictors and selects
+features at the same time.
+
+\subsection{Feature selection with bootstrap-stabilized L1 logistic regression}
+\label{subsec:feature_selection}
+
+\paragraph{L1-regularized logistic regression.} Logistic regression models the
+probability of recurrence $\pi = P(Y=1\mid X)$ through the sigmoid function
+$\sigma(z) = 1/(1 + e^{-z})$ of a linear predictor
+$z = \beta_0 + \sum_{j=1}^{p}\beta_j x_j$, i.e.\
+$\log\big(\pi/(1-\pi)\big) = \beta_0 + \sum_j \beta_j x_j$. Its parameters are
+estimated by minimizing the negative log-likelihood (cross-entropy)
+\begin{equation}
+  \min_{\beta_0, \boldsymbol{\beta}}\ -\frac{1}{N}\sum_{i=1}^{N}\big[y_i \log p_i + (1-y_i)\log(1-p_i)\big],
+  \label{eq:logreg_basic_loss}
+\end{equation}
+where $y_i\in\{0,1\}$ is the observed status of patient $i$ and
+$p_i = \sigma(\beta_0 + \mathbf{x}_i^\top\boldsymbol{\beta})$ the predicted
+probability. With many or redundant predictors the estimates become unstable; adding
+an L1 penalty performs selection by setting coefficients exactly to zero:
+\begin{equation}
+  \min_{\beta_0, \boldsymbol{\beta}}\ \underbrace{\sum_{i=1}^{N}-\big[y_i \log p_i + (1-y_i)\log(1-p_i)\big]}_{\text{negative log-likelihood}} + \underbrace{\frac{1}{C}\sum_{j=1}^{p}|\beta_j|}_{\text{L1 penalty}}.
+  \label{eq:logreg_l1}
+\end{equation}
+In the parametrization of \texttt{scikit-learn}, $C$ is the inverse regularization
+strength: a large $C$ keeps more features, a small $C$ forces more coefficients to
+zero. $C$ is chosen by \texttt{LogisticRegressionCV} with stratified 5-fold
+cross-validation over ten values on a logarithmic grid, maximizing the AUC, with the
+\texttt{liblinear} solver.
+
+The design matrix contains the one-hot indicators of the categorical variables and
+standardized age, and every column is standardized, because the L1 penalty is not
+scale invariant: without standardization, variables with a large numerical range
+(such as age in years) would be penalized much less than binary indicators. A
+clinical variable is considered selected when at least one of its indicator columns
+has a non-zero coefficient. This ``any level'' rule favours variables with many
+levels slightly, which should be kept in mind when interpreting the result for
+multi-level variables.
+
+\paragraph{Bootstrap stability.} With correlated predictors, the L1 penalty tends to
+pick one representative of a group, and which one is picked can change with small
+perturbations of the data. To measure and improve stability we use the
+non-parametric bootstrap. From the training set $D=\{(\mathbf{x}_i,y_i)\}_{i=1}^{N}$
+we draw $B$ stratified bootstrap samples $D^{*b}$ of size $N$ with replacement, refit
+the cross-validated L1 model on each of them, record the set
+$S^{*b}$ of selected variables, and compute the selection probability of each
+variable,
+\begin{equation}
+  \hat{\pi}_j = \frac{1}{B} \sum_{b=1}^{B} \mathbb{I}\big(j \in S^{*b}\big).
+  \label{eq:bootstrap_freq}
+\end{equation}
+A variable that is selected in most resamples is a robust predictor; we keep the
+variables with $\hat{\pi}_j > \tau = 0.7$ (Algorithm~\ref{alg:feature_selection}).
+We use $B = 1000$, which gives a Monte-Carlo standard error of at most $0.016$ for
+every $\hat\pi_j$.
+
+\begin{algorithm}[htbp]
+  \caption{Bootstrap-stabilized L1 logistic feature selection.}
+  \label{alg:feature_selection}
+  \small
+  \begin{algorithmic}[1]
+    \Require training set $D = \{(\mathbf{x}_i, y_i)\}_{i=1}^N$; variables $\mathcal{F} = \{f_1, \dots, f_p\}$; number of resamples $B$; folds $k$; threshold $\tau$
+    \Ensure selected subset $S_{\text{final}}$
+    \State standardize the one-hot / numerical design matrix built from $D$
+    \State $\text{Count}[f_j] \gets 0$ for $j = 1, \dots, p$
+    \For{$b = 1$ to $B$}
+      \State draw a stratified bootstrap sample $D^{*b}$ of size $N$ from $D$
+      \State fit L1 logistic regression on $D^{*b}$, choosing $C^*$ by $k$-fold cross-validation (AUC)
+      \State $S^{*b} \gets \{ f_j : \text{some column of } f_j \text{ has a non-zero coefficient at } C^* \}$
+      \State $\text{Count}[f_j] \gets \text{Count}[f_j] + 1$ for every $f_j \in S^{*b}$
+    \EndFor
+    \State $\hat\pi_j \gets \text{Count}[f_j]/B$ for $j = 1, \dots, p$
+    \State \Return $S_{\text{final}} = \{ f_j : \hat\pi_j > \tau \}$
+  \end{algorithmic}
+\end{algorithm}
+
+\paragraph{Results.} Figure~\ref{fig:selection_probability} shows the selection
+probabilities over the $B = 1000$ resamples of the training set.
+\begin{itemize}
+  \item Treatment response is selected in every resample ($\hat\pi = 1.00$) and the
+  ATA risk category in almost every resample (0.97).
+  \item Clinical stage (0.89), thyroid function (0.83), N stage (0.77), T stage
+  (0.76) and pathology (0.74) are also above the threshold.
+  \item Adenopathy (0.69), sex (0.63), physical examination (0.58) and age (0.57)
+  are frequently selected but fall below $\tau$: their information largely overlaps
+  with that of the selected staging variables. Focality, smoking, smoking history,
+  M stage and radiotherapy history are rarely selected.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{bootstrap_selection_probability.png}
+  \caption{Selection probability of each variable in bootstrap-stabilized L1 logistic regression (training set, 1000 resamples).}
+  \label{fig:selection_probability}
+\end{figure}
+
+The procedure thus selects seven of the sixteen candidate variables as the core
+predictors: \textbf{treatment response, ATA risk, clinical stage, thyroid function,
+N stage, T stage and pathology}. The selection of thyroid function, which is not
+associated with recurrence on its own (Table~\ref{tab:univariate}), reflects its
+small conditional contribution once the other variables are known, possibly
+amplified by the any-level rule for this five-level variable; its role in the models
+is examined again in Chapter~\ref{chap:results_analysis}.

@@ -1,0 +1,203 @@
+\chapter{Results and discussion}
+\label{chap:results_analysis}
+
+The previous chapters described the data processing and feature engineering and the
+construction, tuning and evaluation of the SVM, random forest and neural network
+models. This chapter brings the results together: it identifies the key clinical
+factors of recurrence from several viewpoints, compares the three tuned models, puts
+the findings in the context of existing studies and discusses their limitations.
+
+\section{Key factors of thyroid cancer recurrence}
+\label{sec:key_factors_analysis}
+
+Identifying the drivers of recurrence is central to clinical decision making,
+patient management and the understanding of the disease. Three complementary
+analyses were used: univariate tests (Table~\ref{tab:univariate}), the
+bootstrap-stabilized L1 logistic regression (Figure~\ref{fig:selection_probability}),
+and the impurity-based importances of the random forest
+(Figure~\ref{fig:rf_importance}).
+
+\paragraph{Response to initial treatment.} All three analyses single it out. It has the
+strongest univariate association with recurrence (Cramér's V = 0.90), it is selected
+in every bootstrap resample, and its levels \emph{excellent} and \emph{structural
+incomplete} are the two most important features of the forest, together 44\% of the
+total importance. Only 1 of the 208 patients with an excellent response recurred,
+while 89 of the 91 patients with a structural incomplete response did.
+
+\paragraph{ATA risk category.} The ATA risk category is the second factor in every
+analysis: Cramér's V = 0.74, selection probability 0.97, and the level \emph{low} is
+the third most important feature of the forest.
+
+\paragraph{Nodal status and tumour stage.} N stage is selected in 77\% of the resamples
+and its levels N0 and N1b are among the most important features of the forest;
+adenopathy, which is strongly associated with N stage (V = 0.62), is just below the
+selection threshold (0.69) but carries 8\% of the forest's importance. T stage
+(0.76), clinical stage (0.89) and pathology (0.74) are also selected. These
+variables describe tumour extent and nodal involvement and are strongly related to
+each other (Section~\ref{subsec:multicollinearity}), so the models can use them
+partly interchangeably.
+
+\paragraph{Demographic factors.} Age and sex are clearly associated with recurrence in
+univariate analysis (older patients and men recur more often) but are selected in
+only 57\% and 63\% of the resamples and are almost unused by the forest. Once
+treatment response, risk category and staging are known, they add little
+information: much of their effect is mediated by these clinical variables.
+
+\paragraph{Other factors.} Thyroid function is selected by the L1 model (0.83) although
+it has no univariate association with recurrence and no importance in the forest;
+this conditional contribution is small and should be interpreted with caution (see
+Section~\ref{subsec:feature_selection}). Radiotherapy history, M stage and smoking
+history have both low selection probabilities and low forest importance, which
+supports their limited contribution to prediction in this dataset; for M stage this
+reflects its rarity (18 patients) and its strong overlap with clinical stage and ATA
+risk.
+
+\section{Comparison of the prediction models}
+\label{sec:model_performance_comparison}
+
+Table~\ref{tab:model_comparison} compares the tuned models on the independent test
+set, at the default threshold 0.5 and at the threshold selected on out-of-fold
+training predictions, and Figure~\ref{fig:roc_comparison} overlays their test ROC
+curves.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Test-set performance of the tuned models (95\% bootstrap confidence intervals in brackets).}
+  \label{tab:model_comparison}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccccc}
+    \toprule
+    \multirow{2}{*}{\textbf{Model}} & \multirow{2}{*}{\textbf{CV AUC}} & \multirow{2}{*}{\textbf{Test AUC}} & \multicolumn{2}{c}{\textbf{Threshold 0.5}} & \multicolumn{2}{c}{\textbf{Selected threshold}} \\
+    \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+     & & & \textbf{Accuracy} & \textbf{F1} & \textbf{Accuracy} & \textbf{F1 (thr.)} \\
+    \midrule
+    SVM, RBF, selected & 0.9863 & 0.9783 {\scriptsize [0.931, 1.000]} & 0.9688 & 0.9434 & 0.9479 & 0.9091 (0.15) \\
+    RF, all & 0.9823 & 0.9936 {\scriptsize [0.980, 1.000]} & 0.9375 & 0.8966 & 0.9479 & 0.9020 (0.60) \\
+    RF, selected & 0.9787 & 0.9911 {\scriptsize [0.975, 1.000]} & 0.9375 & 0.8966 & 0.9375 & 0.8966 (0.50) \\
+    ANN, all & 0.9796 & 0.9925 {\scriptsize [0.979, 1.000]} & 0.9688 & 0.9434 & 0.9271 & 0.8814 (0.25) \\
+    ANN, selected & 0.9851 & 0.9901 {\scriptsize [0.971, 1.000]} & 0.9375 & 0.8800 & 0.9688 & 0.9455 (0.45) \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\footnotesize F1 refers to the recurrence class. 95\% confidence intervals of the F1 score at 0.5:
+  SVM and ANN (all) [0.864, 1.000]; RF [0.800, 0.967]; ANN (selected) [0.769, 0.963].
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{roc_comparison.png}
+  \caption{Test-set ROC curves of the five models (zoomed on the upper-left corner).}
+  \label{fig:roc_comparison}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{All models discriminate recurrence very well.} Test AUC ranges from
+  0.978 to 0.994 and cross-validated AUC from 0.979 to 0.986.
+  \item \textbf{AUC.} The random forest on all features has the highest test AUC
+  (0.9936), and the forest and the networks are all above 0.99. The SVM has the
+  highest cross-validated AUC (0.9863) but the lowest test AUC (0.9783): the ranking
+  of the models changes between cross-validation and the test set, a sign that their
+  differences are at the level of the estimation noise.
+  \item \textbf{Accuracy and F1 at 0.5.} The SVM and the network on all features make
+  three errors out of 96 (accuracy 0.9688, F1 0.9434); the forests make six errors,
+  mostly false alarms, because their balanced class weights favour sensitivity.
+  \item \textbf{Selected thresholds.} Thresholds chosen on training data improve the
+  test F1 score of the network on the selected features (0.8800 $\to$ 0.9455) and
+  slightly that of the full forest, but worsen it for the SVM and the network on all
+  features. Threshold tuning is therefore not uniformly beneficial; in the original
+  version of this work the thresholds were tuned on the test set itself, which made
+  the gains look systematic and larger.
+  \item \textbf{Uncertainty.} The 95\% confidence intervals of all test metrics overlap
+  widely: with 96 test patients, the AUC of the best and worst model cannot be
+  distinguished, and the F1 intervals span about 0.15. No model is significantly
+  better than another.
+  \item \textbf{Feature selection.} Models using the seven selected variables perform
+  as well as those using all sixteen, which supports the clinical value of the
+  compact variable set.
+  \item \textbf{Generalization.} Training and test performance are close for all
+  models (Chapter~\ref{chap:models}), indicating that the regularization (soft margin,
+  shallow pruned trees, dropout, L2 penalty and early stopping) controls
+  overfitting.
+\end{itemize}
+
+In summary, all three algorithms reach a very high level of performance on this
+dataset. If a single model had to be chosen, the random forest on all features offers
+the best and most stable discrimination (highest test AUC with the narrowest
+interval) and intrinsic interpretability, while the SVM and the neural network give
+the fewest errors at the default threshold; a model on the seven selected variables
+would be the simplest to deploy. A larger, external test cohort would be needed to
+separate the models reliably.
+
+\section{Comparison with existing studies}
+\label{sec:comparison_with_existing_research}
+
+The key predictors identified here, namely response to initial treatment, ATA risk,
+N stage, T stage, clinical stage and pathology, agree with the literature reviewed in
+Chapter~1. Age, tumour size and lymph-node metastasis are established risk factors
+\cite{li2023risk,guo2014risk}, and the importance of nodal status found here,
+including the N1b category, is consistent with the observation of Zhou et al.\ that
+extensive cervical nodal involvement markedly increases the probability of
+recurrence \cite{zhou2024ultrasoundbased}. The univariate association of
+multifocality with recurrence matches its identification as a risk factor by
+Grønlund et al.\ \cite{gronlund2021risk}. The use of the LASSO for selecting risk
+factors follows Li et al., who identified age and lymph-node related features in this
+way \cite{li2023risk}, and the prominence of nodal features in our random forest is
+in line with Park and Lee, who found that lymph-node features such as the lymph-node
+ratio appear repeatedly in tree-based models \cite{park2021machine}.
+
+Regarding predictive performance, all three models confirm the potential of machine
+learning compared with traditional risk stratification. Their accuracy (0.94--0.97 at
+the default threshold) is comparable to the 95\% validation accuracy of the decision
+tree of Park and Lee \cite{park2021machine}, and their AUC values (0.978--0.994) are
+close to the AUC of about 0.997 reported by Borzooei et al.\ for SVM and neural
+networks on the same 383-patient cohort \cite{borzooei2024machine}. This dataset is
+thus very favourable to prediction, mainly because response to initial treatment is
+almost decisive for the outcome; much lower AUC values (around 0.77) are reported for
+larger, more heterogeneous cohorts \cite{wang2024development}.
+
+\section{Limitations}
+\label{sec:limitations}
+
+\begin{itemize}
+  \item \textbf{Single, small dataset.} The data comprise 383 patients from a single
+  cohort and do not cover different regions, healthcare settings or ethnic groups.
+  The test set contains only 96 patients and 27 recurrences, so the test metrics have
+  wide confidence intervals and cannot separate the models. Validation in larger,
+  multicentre, prospective cohorts is needed.
+  \item \textbf{Duplicate records.} The dataset contains 19 rows identical to another
+  row. They may correspond to distinct patients with the same characteristics, but if
+  they are duplicated records, copies falling into both the training and the test set
+  would make the test results slightly optimistic.
+  \item \textbf{Limited clinical features.} The dataset contains neither molecular
+  markers (e.g.\ BRAF or TERT mutations) nor imaging features, which limits the
+  insight into the mechanisms of recurrence.
+  \item \textbf{No longitudinal data.} Dynamic follow-up measurements such as the
+  evolution of thyroglobulin levels are not available, although they are important
+  for predicting late recurrence.
+  \item \textbf{Response to treatment as a predictor.} The strongest predictor, the
+  response to initial treatment, is only known after the initial therapy and
+  follow-up assessment; the models therefore estimate recurrence risk at that stage,
+  not at diagnosis.
+  \item \textbf{Interpretability.} Models such as the RBF SVM and the neural network
+  are ``black boxes'' whose decisions are not transparent, which can limit clinicians'
+  understanding of and trust in their predictions.
+  \item \textbf{No external validation.} Internal cross-validation and a held-out test
+  set come from the same dataset; the true generalization and clinical usefulness of
+  the models can only be established on fully independent cohorts with different
+  populations and clinical practices.
+\end{itemize}
+
+\section{Conclusion}
+
+This thesis analysed the factors associated with the recurrence of differentiated
+thyroid cancer and built machine-learning models to predict it. Univariate and
+multivariable analyses consistently identify the response to initial treatment, the
+ATA risk category and the nodal and tumour stage as the main determinants of
+recurrence, and a bootstrap-stabilized L1 logistic regression reduces the sixteen
+candidate variables to seven core predictors without loss of predictive performance.
+Support vector machines, random forests and neural networks all predict recurrence
+with excellent discrimination (test AUC 0.978--0.994) and high accuracy, with no
+statistically distinguishable differences between them on the available test set.
+These results support the use of machine learning to individualize the follow-up of
+thyroid cancer patients, provided that the models are validated on independent
+cohorts.

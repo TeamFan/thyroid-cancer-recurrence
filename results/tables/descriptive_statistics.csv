@@ -1,0 +1,18 @@
+variable,mode,count,mean,std,levels
+Age,-,-,40.87,15.13,-
+Gender,F,312,-,-,2
+Smoking,No,334,-,-,2
+Smoking history,No,355,-,-,2
+Radiotherapy history,No,376,-,-,2
+Thyroid function,Euthyroid,332,-,-,5
+Physical examination,Multinodular goiter,140,-,-,5
+Adenopathy,No,277,-,-,6
+Pathology,Papillary,287,-,-,4
+Focality,Uni-Focal,247,-,-,2
+ATA risk,Low,249,-,-,3
+T stage,T2,151,-,-,7
+N stage,N0,268,-,-,3
+M stage,M0,365,-,-,2
+Clinical stage,I,333,-,-,5
+Treatment response,Excellent,208,-,-,4
+Recurrence,No,275,-,-,2

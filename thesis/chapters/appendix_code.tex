@@ -1,0 +1,31 @@
+\chapter{Reproducibility}
+\label{app:code}
+
+All results of this thesis are produced by the Python code in the \texttt{src/}
+folder of the accompanying repository; every random component is seeded, and the
+complete analysis runs in about two minutes on a laptop:
+\begin{verbatim}
+pip install -r requirements.txt
+python src/run_all.py
+\end{verbatim}
+
+\begin{center}
+\small
+\begin{tabular}{ll}
+  \toprule
+  \textbf{Script} & \textbf{Thesis content} \\
+  \midrule
+  \texttt{eda.py} & Table~\ref{tab:descriptive}, Figures~\ref{fig:age_distribution}--\ref{fig:recurrence_by_clinical} \\
+  \texttt{statistical\_tests.py} & Tables~\ref{tab:univariate}--\ref{tab:gvif}, Figure~\ref{fig:association_matrix} \\
+  \texttt{feature\_selection.py} & Algorithm~\ref{alg:feature_selection}, Figures~\ref{fig:selection_probability} and~\ref{fig:rf_importance} \\
+  \texttt{svm.py} & Section~\ref{sec:svm_model} \\
+  \texttt{random\_forest.py} & Section~\ref{sec:rf_model} \\
+  \texttt{ann.py} & Section~\ref{sec:ann_model} \\
+  \texttt{compare\_models.py} & Table~\ref{tab:model_comparison}, Figure~\ref{fig:roc_comparison} \\
+  \texttt{common.py}, \texttt{evaluation.py} & data handling, split, metrics and the protocol of Section~\ref{sec:protocol} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+The numerical results (JSON) and tables (CSV) are written to \texttt{results/}, and
+the figures to \texttt{results/figures/}, from which this document reads them.

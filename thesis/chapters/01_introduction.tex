@@ -1,0 +1,176 @@
+\chapter{Introduction}
+
+\section{Background and motivation}
+
+In recent years the incidence of thyroid cancer has risen markedly worldwide.
+Epidemiological data show that the annual number of new cases grew from 123{,}000
+in 2000 to 586{,}000 in 2020; in China, the number of new cases increased from
+221{,}000 in 2020 to 466{,}100 in 2022, more than doubling in two years
+\cite{chenyiqi2024GaoFaBingLuDiSiWangLuJiaZhuangXianAiGuoDuZhenLiaoLiaoMaXinWenKeXueWang}.
+
+Although the overall prognosis of thyroid cancer is good, 5\% to 20\% of patients
+experience a recurrence after initial treatment \cite{cirocchi2011recurrent},
+which is a major challenge for clinical management. Recurrence of thyroid cancer
+has two characteristic features. First, it can occur over a long period: most
+recurrences appear within five years of the initial treatment, but some patients
+relapse twenty years later \cite{cirocchi2011recurrent}. Second, its consequences
+are heavy: patients usually need further interventions such as reoperation or
+radioactive iodine therapy, which add physical burden and significantly affect
+their quality of life and psychological well-being
+\cite{sunmengyuan2021JiaZhuangXianRuTouZhuangAiShuHouFuFaXiangGuanYinSuDeZhenShiShiJieYanJiu}.
+
+In current clinical practice, recurrence risk is mainly assessed with risk
+stratification systems such as the one of the American Thyroid Association (ATA)
+\cite{tuttle2010estimating}, which assign patients to low, intermediate or high
+risk according to clinicopathological characteristics. These traditional methods
+have limited precision and limited individualization, and they cannot fully
+capture the interactions between the many factors that influence recurrence
+\cite{thomas2024predicting}.
+
+With the spread of mathematical modelling in medicine, statistical and
+machine-learning algorithms offer new ways to predict recurrence accurately.
+Machine-learning models can handle high-dimensional data and capture complex
+relationships between variables, and they have shown greater potential than
+traditional methods for predicting cancer recurrence \cite{clark2024predictive}.
+Algorithms such as random forests and support vector machines have performed well
+in studies of thyroid cancer recurrence \cite{clark2024predictive,firatatay2024hybrid}.
+
+Accurate and reliable recurrence prediction models have important clinical value.
+They help physicians tailor follow-up strategies to each patient's risk and
+allocate medical resources efficiently \cite{thomas2024predicting}; individualized
+risk assessment can also support treatment decisions, enabling more efficient,
+patient-centred post-treatment management and improving long-term prognosis and
+quality of life.
+
+The main purpose of this study is to explore the use of mathematical modelling, in
+particular machine learning, for predicting the recurrence risk of thyroid cancer
+and to develop risk prediction models. Using a public thyroid cancer dataset, we
+evaluate support vector machines, random forests and artificial neural networks
+for recurrence prediction, tune and compare them, and aim to provide decision
+support for the precise management of thyroid cancer patients.
+
+\section{Related work}
+
+Research on the prediction of thyroid cancer recurrence has evolved from the
+analysis of classical clinicopathological factors to the broad use of
+machine-learning algorithms. Current work focuses on identifying risk factors,
+building and evaluating prediction models, and integrating new features and data
+modalities.
+
+\paragraph{Risk factors.} Several studies have confirmed that age, tumour size,
+extrathyroidal extension and lymph-node metastasis are major clinicopathological
+risk factors \cite{li2023risk,guo2014risk}. The extent of nodal metastasis is
+closely related to recurrence: cervical lymph-node involvement, especially
+extensive central or lateral neck metastasis, markedly increases the probability
+of postoperative recurrence \cite{zhou2024ultrasoundbased}. Multifocality,
+aggressive histological variants and vascular invasion are also established risk
+factors \cite{gronlund2021risk,lo2015risk}.
+
+At the molecular level, several genetic markers have been associated with
+recurrence. The prognostic value of the BRAF\textsuperscript{V600E} mutation has
+long been debated: early studies linked it to recurrence and poor outcome, but
+larger analyses showed that, after adjustment for other factors, the mutation alone
+does not significantly increase the recurrence risk of papillary carcinoma
+\cite{li2020impact}. TERT promoter mutations (C228T, C250T) are instead recognized
+as strong adverse prognostic markers: patients with differentiated thyroid cancer
+carrying them have significantly higher recurrence and mortality than wild-type
+patients \cite{bullock2016tert}, and the coexistence of both mutations has a
+synergistic effect that further increases recurrence and mortality
+\cite{furlow2015tert}.
+
+\paragraph{Traditional risk assessment.} Recurrence risk is traditionally assessed
+from clinical experience and pathological grading systems, most notably the ATA
+recurrence risk stratification, which assigns patients to low, intermediate or
+high risk from postoperative pathology and the response to initial therapy
+\cite{clark2024predictive}. Nomograms based on regression analysis are also used:
+independent predictors are selected by multivariable logistic or Cox regression,
+each is given a score, and the total score is mapped to an individual recurrence
+probability \cite{li2023risk}. These methods have difficulty with complex
+non-linear relationships and high-dimensional data and cannot fully capture
+interactions between factors.
+
+\paragraph{Machine-learning models.} Machine learning has brought substantial
+progress, and several studies show that it outperforms traditional risk
+stratification. Wang et al.\ studied 2{,}244 patients with papillary thyroid cancer
+and built logistic regression, support vector machine, gradient boosting, random
+forest and neural network models; all reached AUC values above 0.74, clearly better
+than the ATA stratification (AUC 0.62), with the random forest (0.767) and the
+neural network (0.766) performing best \cite{wang2024development}.
+Different algorithms perform differently: Clark et al.\ compared k-nearest
+neighbours, SVM, decision trees, AdaBoost, XGBoost and random forests and found the
+random forest superior in accuracy, precision and recall \cite{clark2024predictive}.
+Park and Lee built decision tree, LightGBM and stacking models for 1{,}040 patients
+with papillary thyroid carcinoma and reported a validation accuracy of 95\% for the
+decision tree versus 93\% for LightGBM and stacking \cite{park2021machine}.
+Borzooei et al.\ compared SVM, k-nearest neighbours, decision trees, random forests
+and neural networks on 383 patients with differentiated thyroid cancer, the dataset
+also used in this thesis, and found SVM and neural networks best, with AUC close to
+0.997 \cite{borzooei2024machine}.
+
+\paragraph{Feature selection.} Feature selection plays a key role in these models,
+and LASSO regression is widely used to identify independent risk factors. Li et
+al.\ applied LASSO to 955 patients with papillary carcinoma and identified four
+high-risk factors (age $\geq 55$ years, extranodal extension, lymph-node ratio
+$>0.5$ and non-initial treatment), building a nomogram with a validation AUC of
+0.818 \cite{li2023risk}. Feature selection also reveals new predictors such as
+the lymph-node ratio: Park and Lee observed that the lymph-node ratio and
+contralateral central lymph-node metastasis appeared repeatedly in all their tree
+models \cite{park2021machine}, and subsequent studies confirmed their predictive
+value \cite{li2023risk,park2021machine}.
+
+\paragraph{Multimodal data.} The fusion of several data modalities is another
+recent trend. Zhou et al.\ combined radiomic features of preoperative ultrasound
+with clinicopathological factors in a nomogram predicting the 3-year recurrence
+risk of papillary thyroid carcinoma, reaching a validation AUC of 0.885, clearly
+better than a purely clinical model \cite{zhou2024ultrasoundbased}; subtle texture
+patterns in the ultrasound images, such as heterogeneous calcification and
+irregular margins, carry predictive information.
+
+\paragraph{Studies in China.} As a country with a high incidence of thyroid
+cancer, China has produced many studies in recent years, typically with large
+samples and long follow-up; the study of Li et al., for instance, included nearly a
+thousand patients followed for at least five years \cite{li2023risk}. Chinese
+researchers have also developed explainable machine-learning models based on
+clinical and ultrasound features, for example to predict paratracheal lymph-node
+metastasis in clinically node-negative papillary thyroid cancer
+\cite{chun2024explainable}, and the West China Hospital group found that metabolic
+indicators such as low-density lipoprotein and body-mass index may also be related
+to recurrence \cite{wang2024development}.
+
+\paragraph{Open challenges.} Despite these results, machine-learning models for
+thyroid cancer recurrence still face several challenges. Most are built on
+single-centre retrospective data without multicentre external validation, which
+creates a risk of overfitting. Studies define recurrence differently (some include
+biochemical recurrence, others only structural recurrence), which makes models hard
+to compare. Finally, although more and more studies include molecular markers and
+radiomic features, the acquisition and processing of such high-dimensional data are
+not yet standardized.
+
+\section{Organization of the thesis}
+\label{sec:thesis_structure}
+
+This study applies mathematical modelling, in particular machine learning, to
+predict the recurrence risk of thyroid cancer, covering data preparation, model
+building, optimization and evaluation. The thesis is organized as follows.
+
+\begin{description}
+  \item[Chapter 1] presents the background, the clinical need and the scientific
+  significance of the topic, reviews research on risk factors, traditional
+  prediction models and machine-learning approaches, and outlines the thesis.
+  \item[Chapter 2] provides the theoretical background: filter, wrapper and
+  embedded feature selection methods, and the principles of the three prediction
+  algorithms used in this work (support vector machines, random forests and
+  artificial neural networks).
+  \item[Chapter 3] describes the dataset and its preprocessing and analyses the
+  clinical factors associated with recurrence: univariate tests, an interaction
+  analysis, associations and multicollinearity between predictors, and a
+  bootstrap-stabilized L1-regularized logistic regression for robust feature
+  selection.
+  \item[Chapter 4] builds, tunes and evaluates the three prediction models on the
+  full and on the selected feature sets: kernel comparison and hyper-parameter
+  tuning for the SVM, the ensemble configuration and feature importances of the
+  random forest, and the architecture and training of the neural network.
+  \item[Chapter 5] synthesizes the results: the key clinical factors identified by
+  the different methods, a comparison of the three models on the independent test
+  set, a comparison with existing studies, and the limitations of the work.
+\end{description}

@@ -1,0 +1,61 @@
+{
+  "n_bootstrap": 1000,
+  "tau": 0.7,
+  "selection_probability": {
+    "Response": 1.0,
+    "Risk": 0.969,
+    "Stage": 0.892,
+    "Thyroid Function": 0.833,
+    "N": 0.766,
+    "T": 0.756,
+    "Pathology": 0.742,
+    "Adenopathy": 0.691,
+    "Gender": 0.633,
+    "Physical Examination": 0.578,
+    "Age": 0.566,
+    "Focality": 0.435,
+    "Smoking": 0.409,
+    "Hx Smoking": 0.209,
+    "M": 0.131,
+    "Hx Radiothreapy": 0.082
+  },
+  "selected": [
+    "Response",
+    "Risk",
+    "Stage",
+    "Thyroid Function",
+    "N",
+    "T",
+    "Pathology"
+  ],
+  "rf_importance_top10": {
+    "Response_Excellent": 0.22007992591862105,
+    "Response_Structural Incomplete": 0.21833263280438148,
+    "Risk_Low": 0.09379644808603847,
+    "N_N0": 0.0723488166092222,
+    "Adenopathy_No": 0.06240458285867575,
+    "Focality_Multi-Focal": 0.057299915735275896,
+    "N_N1b": 0.05686796635953253,
+    "Risk_Intermediate": 0.042917929132603776,
+    "T_T2": 0.0415717460497172,
+    "Stage_I": 0.03635998687484544
+  },
+  "rf_importance_by_variable": {
+    "Age": 0.0022052476391081783,
+    "Gender": 0.0008916129553086155,
+    "Smoking": 0.02016478284634386,
+    "Hx Smoking": 0.0,
+    "Hx Radiothreapy": 0.0,
+    "Thyroid Function": 0.0,
+    "Physical Examination": 0.0,
+    "Adenopathy": 0.07925873792111007,
+    "Pathology": 0.005664492574770088,
+    "Focality": 0.06798642917836195,
+    "Risk": 0.1431608343583637,
+    "T": 0.04858768397382466,
+    "N": 0.12921678296875472,
+    "M": 0.004071134567797872,
+    "Stage": 0.04403022262904396,
+    "Response": 0.45476203838721246
+  }
+}

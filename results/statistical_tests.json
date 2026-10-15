@@ -1,0 +1,404 @@
+{
+  "age_by_gender": {
+    "groups": [
+      "F",
+      "M"
+    ],
+    "means": [
+      39.5224358974359,
+      46.774647887323944
+    ],
+    "medians": [
+      36.0,
+      43.0
+    ],
+    "shapiro_p": [
+      8.314786491390573e-10,
+      0.013066295339884203
+    ],
+    "levene_p": 0.009466591093888607,
+    "test": "Mann-Whitney U test",
+    "statistic": 8373.5,
+    "p": 0.0013256491157701512
+  },
+  "age_by_recurrence": {
+    "groups": [
+      "No",
+      "Yes"
+    ],
+    "means": [
+      38.414545454545454,
+      47.111111111111114
+    ],
+    "medians": [
+      36.0,
+      44.5
+    ],
+    "shapiro_p": [
+      1.963223119559421e-08,
+      0.0003751530046103514
+    ],
+    "levene_p": 2.1955848333326914e-09,
+    "test": "Mann-Whitney U test",
+    "statistic": 10820.0,
+    "p": 3.5534580231149656e-05
+  },
+  "age_recurrence_point_biserial": {
+    "r": 0.25889701090156697,
+    "p": 2.7765407961642556e-07
+  },
+  "chi_square": [
+    {
+      "variable": "Response",
+      "chi2": 309.47232144451004,
+      "dof": 3,
+      "p": 8.863123780463506e-67,
+      "cramers_v": 0.8956944251225082,
+      "min_expected": 6.485639686684073,
+      "share_expected_lt5": 0.0
+    },
+    {
+      "variable": "Risk",
+      "chi2": 208.82620309719766,
+      "dof": 2,
+      "p": 4.50781577510179e-46,
+      "cramers_v": 0.7358123779617308,
+      "min_expected": 9.023498694516972,
+      "share_expected_lt5": 0.0
+    },
+    {
+      "variable": "N",
+      "chi2": 153.1867635060231,
+      "dof": 2,
+      "p": 5.443985431857947e-34,
+      "cramers_v": 0.629099256229995,
+      "min_expected": 6.203655352480418,
+      "share_expected_lt5": 0.0
+    },
+    {
+      "variable": "Adenopathy",
+      "chi2": 157.04429320211565,
+      "dof": 5,
+      "p": 4.220720693153292e-32,
+      "cramers_v": 0.6308646232920272,
+      "min_expected": 0.5639686684073107,
+      "share_expected_lt5": 0.3333333333333333
+    },
+    {
+      "variable": "T",
+      "chi2": 141.29024573245127,
+      "dof": 6,
+      "p": 5.353537306538776e-28,
+      "cramers_v": 0.595083402912157,
+      "min_expected": 2.255874673629243,
+      "share_expected_lt5": 0.14285714285714285
+    },
+    {
+      "variable": "Stage",
+      "chi2": 97.61797139627001,
+      "dof": 4,
+      "p": 3.1610731210091906e-20,
+      "cramers_v": 0.49502271796633446,
+      "min_expected": 0.8459530026109661,
+      "share_expected_lt5": 0.5
+    },
+    {
+      "variable": "Focality",
+      "chi2": 54.641643458629716,
+      "dof": 1,
+      "p": 1.446380383691711e-13,
+      "cramers_v": 0.38084922318057857,
+      "min_expected": 38.34986945169713,
+      "share_expected_lt5": 0.0
+    },
+    {
+      "variable": "M",
+      "chi2": 44.44440560731619,
+      "dof": 1,
+      "p": 2.6168368487919845e-11,
+      "cramers_v": 0.351106374806279,
+      "min_expected": 5.075718015665796,
+      "share_expected_lt5": 0.0
+    },
+    {
+      "variable": "Smoking",
+      "chi2": 40.34407383079646,
+      "dof": 1,
+      "p": 2.129503925882455e-10,
+      "cramers_v": 0.32972328417703434,
+      "min_expected": 13.817232375979112,
+      "share_expected_lt5": 0.0
+    },
+    {
+      "variable": "Gender",
+      "chi2": 39.396676469993665,
+      "dof": 1,
+      "p": 3.458851773858931e-10,
+      "cramers_v": 0.3246015216611925,
+      "min_expected": 20.02088772845953,
+      "share_expected_lt5": 0.0
+    },
+    {
+      "variable": "Pathology",
+      "chi2": 23.27043458980044,
+      "dof": 3,
+      "p": 3.5466450637310585e-05,
+      "cramers_v": 0.2303123308694319,
+      "min_expected": 5.639686684073107,
+      "share_expected_lt5": 0.0
+    },
+    {
+      "variable": "Hx Radiothreapy",
+      "chi2": 8.9360505479056,
+      "dof": 1,
+      "p": 0.002795966115812057,
+      "cramers_v": 0.16695169193200446,
+      "min_expected": 1.9738903394255876,
+      "share_expected_lt5": 0.25
+    },
+    {
+      "variable": "Physical Examination",
+      "chi2": 12.974379341840015,
+      "dof": 4,
+      "p": 0.011401661887227106,
+      "cramers_v": 0.1531857986825501,
+      "min_expected": 1.9738903394255876,
+      "share_expected_lt5": 0.2
+    },
+    {
+      "variable": "Hx Smoking",
+      "chi2": 5.977474414669837,
+      "dof": 1,
+      "p": 0.01448973706360959,
+      "cramers_v": 0.12625325380843277,
+      "min_expected": 7.89556135770235,
+      "share_expected_lt5": 0.0
+    },
+    {
+      "variable": "Thyroid Function",
+      "chi2": 5.14868693919497,
+      "dof": 4,
+      "p": 0.27237868540391813,
+      "cramers_v": 0.054586104111670516,
+      "min_expected": 1.4099216710182767,
+      "share_expected_lt5": 0.4
+    }
+  ],
+  "interaction": {
+    "Intercept": {
+      "coef": -1.3987168811184505,
+      "std_err": 0.1441592626372491,
+      "z": -9.702580711987064,
+      "p": 2.93967320135492e-22
+    },
+    "male": {
+      "coef": 1.3341783599808796,
+      "std_err": 0.387231919746787,
+      "z": 3.4454245426185577,
+      "p": 0.0005701631298310024
+    },
+    "smoking": {
+      "coef": 2.091864061678397,
+      "std_err": 0.7216521967015113,
+      "z": 2.898715019838886,
+      "p": 0.0037469529072539838
+    },
+    "male:smoking": {
+      "coef": -1.2964380319980326,
+      "std_err": 0.8740186918086462,
+      "z": -1.4833069866220538,
+      "p": 0.1379928669395076
+    }
+  },
+  "gvif": [
+    {
+      "variable": "Risk",
+      "df": 2,
+      "GVIF": 17.27014263641225,
+      "GVIF_adj": 2.038562266024998,
+      "VIF_equivalent": 4.155736112460974
+    },
+    {
+      "variable": "M",
+      "df": 1,
+      "GVIF": 3.57225603195898,
+      "GVIF_adj": 1.8900412778452695,
+      "VIF_equivalent": 3.5722560319589793
+    },
+    {
+      "variable": "Pathology",
+      "df": 3,
+      "GVIF": 27.84552418759932,
+      "GVIF_adj": 1.7409751263205488,
+      "VIF_equivalent": 3.030994390466851
+    },
+    {
+      "variable": "N",
+      "df": 2,
+      "GVIF": 7.946595213539359,
+      "GVIF_adj": 1.6789790334178498,
+      "VIF_equivalent": 2.8189705946567374
+    },
+    {
+      "variable": "T",
+      "df": 6,
+      "GVIF": 245.5236125577872,
+      "GVIF_adj": 1.5818832911955119,
+      "VIF_equivalent": 2.5023547469635448
+    },
+    {
+      "variable": "Smoking",
+      "df": 1,
+      "GVIF": 2.2755104759493308,
+      "GVIF_adj": 1.5084795245376488,
+      "VIF_equivalent": 2.2755104759493308
+    },
+    {
+      "variable": "Stage",
+      "df": 4,
+      "GVIF": 13.362725386885552,
+      "GVIF_adj": 1.382728391966959,
+      "VIF_equivalent": 1.9119378059515324
+    },
+    {
+      "variable": "Hx Radiothreapy",
+      "df": 1,
+      "GVIF": 1.9012590188879122,
+      "GVIF_adj": 1.3788614937287618,
+      "VIF_equivalent": 1.9012590188879122
+    },
+    {
+      "variable": "Gender",
+      "df": 1,
+      "GVIF": 1.878352037910847,
+      "GVIF_adj": 1.3705298383876388,
+      "VIF_equivalent": 1.8783520379108471
+    },
+    {
+      "variable": "Age",
+      "df": 1,
+      "GVIF": 1.818130927624151,
+      "GVIF_adj": 1.3483808540705964,
+      "VIF_equivalent": 1.8181309276241508
+    },
+    {
+      "variable": "Focality",
+      "df": 1,
+      "GVIF": 1.804737731185333,
+      "GVIF_adj": 1.34340527436263,
+      "VIF_equivalent": 1.804737731185333
+    },
+    {
+      "variable": "Adenopathy",
+      "df": 5,
+      "GVIF": 15.09252502126757,
+      "GVIF_adj": 1.3118258677406607,
+      "VIF_equivalent": 1.7208871072735374
+    },
+    {
+      "variable": "Response",
+      "df": 3,
+      "GVIF": 3.7276172347474925,
+      "GVIF_adj": 1.245198393891739,
+      "VIF_equivalent": 1.5505190401505664
+    },
+    {
+      "variable": "Hx Smoking",
+      "df": 1,
+      "GVIF": 1.3992000145734633,
+      "GVIF_adj": 1.1828778527698722,
+      "VIF_equivalent": 1.3992000145734635
+    },
+    {
+      "variable": "Physical Examination",
+      "df": 4,
+      "GVIF": 2.5183683695182566,
+      "GVIF_adj": 1.1223799682794795,
+      "VIF_equivalent": 1.2597367931950454
+    },
+    {
+      "variable": "Thyroid Function",
+      "df": 4,
+      "GVIF": 1.9937906806860557,
+      "GVIF_adj": 1.0900839497898034,
+      "VIF_equivalent": 1.1882830175893386
+    }
+  ],
+  "top_associations": [
+    {
+      "a": "Treatment response",
+      "b": "Recurrence",
+      "v": 0.8956944251225082
+    },
+    {
+      "a": "M stage",
+      "b": "Clinical stage",
+      "v": 0.7490522929173767
+    },
+    {
+      "a": "ATA risk",
+      "b": "Recurrence",
+      "v": 0.7358123779617308
+    },
+    {
+      "a": "ATA risk",
+      "b": "T stage",
+      "v": 0.6871289083479485
+    },
+    {
+      "a": "ATA risk",
+      "b": "M stage",
+      "v": 0.6443481528483458
+    },
+    {
+      "a": "Adenopathy",
+      "b": "Recurrence",
+      "v": 0.6308646232920272
+    },
+    {
+      "a": "N stage",
+      "b": "Recurrence",
+      "v": 0.629099256229995
+    },
+    {
+      "a": "Adenopathy",
+      "b": "N stage",
+      "v": 0.6238129626998444
+    },
+    {
+      "a": "Gender",
+      "b": "Smoking",
+      "v": 0.6205903156517314
+    },
+    {
+      "a": "T stage",
+      "b": "Recurrence",
+      "v": 0.595083402912157
+    },
+    {
+      "a": "ATA risk",
+      "b": "Clinical stage",
+      "v": 0.5654349037375216
+    },
+    {
+      "a": "Pathology",
+      "b": "T stage",
+      "v": 0.5653971812182728
+    },
+    {
+      "a": "Focality",
+      "b": "T stage",
+      "v": 0.5248784631760425
+    },
+    {
+      "a": "ATA risk",
+      "b": "N stage",
+      "v": 0.5238782982418251
+    },
+    {
+      "a": "Adenopathy",
+      "b": "ATA risk",
+      "v": 0.5226403989534159
+    }
+  ]
+}

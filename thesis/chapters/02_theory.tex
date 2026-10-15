@@ -1,0 +1,508 @@
+\chapter{Theoretical background}
+
+\section{Feature selection methods}
+
+Feature selection aims to choose, from the original features, the most relevant
+and informative subset, in order to improve model performance and reduce
+computational cost. It alleviates the curse of dimensionality and improves the
+generalization ability, interpretability and training efficiency of models
+\cite{chandrashekar2014survey}.
+
+According to how the selection interacts with the learning algorithm, feature
+selection methods fall into three classes: filter, wrapper and embedded methods.
+They differ in their evaluation criteria, computational cost and treatment of
+feature interactions; Table~\ref{tab:feature_selection_compare} summarizes their
+main characteristics.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Comparison of feature selection methods.}
+  \label{tab:feature_selection_compare}
+  \begin{tabularx}{\linewidth}{@{}p{4.5em}XXX@{}}
+    \toprule
+    \textbf{Class} & \textbf{Principle} & \textbf{Advantages} & \textbf{Drawbacks} \\
+    \midrule
+    Filter & Evaluates each feature's relation to the target with a statistical measure, independently of the learner &
+      Fast; independent of the learning algorithm; suited to high-dimensional data &
+      Ignores feature interactions; not tailored to a specific model \\
+    \addlinespace
+    Wrapper & Searches for the subset that maximizes the performance of a learning algorithm &
+      Accounts for interactions; optimized for a given model; often more accurate &
+      Expensive; prone to overfitting; results depend on the chosen model \\
+    \addlinespace
+    Embedded & Performs selection during model training &
+      Cheaper than wrappers; accounts for interactions; training and selection in one step &
+      Results depend on the learning algorithm; less flexible \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Filter methods}
+
+Filter methods assess the relationship between each feature and the target with a
+statistical measure, rank the features by their scores and keep the best-scoring
+subset \cite{guyon2003introduction}. Because the evaluation is independent of any
+learning algorithm, filters are computationally efficient and well suited to a
+first screening. The general procedure has three steps: compute the chosen score
+for every feature, rank the features, and keep the features whose score exceeds a
+threshold (or the top $k$). Filters can be univariate or multivariate.
+
+\paragraph{Univariate filters} ignore interactions and evaluate each feature
+separately. Common scores are:
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Correlation coefficients}, which measure linear dependence: Pearson's
+  coefficient for continuous features and the point-biserial coefficient for a
+  binary target.
+  \item \emph{Mutual information}, which measures the information a feature carries
+  about the target and captures non-linear relations:
+  \begin{equation}
+    MI(X, Y) = \sum_{y \in Y}\sum_{x \in X}p(x,y)\log\frac{p(x,y)}{p(x)p(y)},
+  \end{equation}
+  where $p(x,y)$ is the joint distribution of $X$ and $Y$ and $p(x)$, $p(y)$ are the
+  marginals; larger values indicate stronger association.
+  \item \emph{Information gain}, the reduction of uncertainty about the target
+  after observing the feature, $IG(Y|X) = H(Y) - H(Y|X)$, where $H(Y)$ is the
+  entropy of the target and $H(Y|X)$ its conditional entropy given $X$.
+  \item The \emph{chi-square statistic}, which tests the independence of a feature
+  and the class,
+  \begin{equation}
+    \chi^2(X, Y) = \sum_{i=1}^{n}\sum_{j=1}^{m}\frac{(O_{ij} - E_{ij})^2}{E_{ij}},
+  \end{equation}
+  where $O_{ij}$ are observed and $E_{ij}$ expected frequencies under independence;
+  large values indicate a significant dependence.
+  \item The \emph{Fisher score}, which measures how well a feature separates two
+  classes,
+  \begin{equation}
+    F(i) = \frac{(\mu_i^{(1)} - \mu_i^{(2)})^2}{(\sigma_i^{(1)})^2 + (\sigma_i^{(2)})^2},
+  \end{equation}
+  where $\mu_i^{(k)}$ and $\sigma_i^{(k)}$ are the mean and standard deviation of
+  feature $i$ in class $k$.
+\end{enumerate}
+
+\paragraph{Multivariate filters} take relations between features into account,
+identifying redundant features and keeping complementary ones. The minimum
+redundancy maximum relevance (mRMR) algorithm \cite{peng2005feature}, for example,
+solves
+\begin{equation}\label{eq:mrmr}
+  \max_{S} \left[ \frac{1}{|S|}\sum_{i \in S}MI(f_i, Y) - \frac{1}{|S|^2}\sum_{i,j \in S}MI(f_i, f_j) \right],
+\end{equation}
+where $S$ is the selected set; the first term rewards relevance to the target and
+the second penalizes redundancy among the selected features.
+
+Filters are fast, simple and scale to high-dimensional data, which makes them a
+natural first stage when the number of features is very large, and they provide a
+model-independent measure of importance. Their limitations are equally clear:
+univariate filters miss features that are only predictive in combination,
+multivariate filters still ignore the interaction between the features and the
+learning algorithm, and the selected subset is not optimized for any particular
+model.
+
+\subsection{Wrapper methods}
+
+Wrapper methods ``wrap'' the selection around a learning algorithm and use its
+performance to evaluate feature subsets \cite{kohavi1997wrappers}. They solve
+\begin{equation}
+  S^* = \arg\max_{S \subseteq \mathcal{F}} \text{Perf}(S),
+\end{equation}
+where $\mathcal{F}$ is the full feature set and $\text{Perf}(S)$ the performance
+(accuracy, AUC or a cross-validation score) of the model trained on the subset $S$.
+Because there are $2^d$ subsets of $d$ features, exhaustive search is infeasible
+and heuristic searches are used:
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Forward selection} starts from the empty set and repeatedly adds the
+  feature that improves the model most, until no improvement remains or a target
+  size is reached.
+  \item \emph{Backward elimination} starts from the full set and repeatedly removes
+  the least useful feature, until performance starts to drop significantly or a
+  target size is reached.
+  \item \emph{Recursive feature elimination} trains a model on all features and
+  recursively removes the least important ones according to the model's importance
+  scores, retraining each time.
+\end{enumerate}
+Stochastic searches such as genetic algorithms or simulated annealing explore the
+space more globally and help avoid local optima.
+
+Because they optimize the predictive performance of a specific learner, wrappers
+are usually more accurate than filters, account for interactions between features
+and select subsets well matched to the chosen model. On the other hand, they
+require many rounds of training and evaluation, they can overfit the training data
+because the selection itself is optimized on it, and the selected subset depends
+heavily on the learning algorithm, which limits its generality.
+
+\subsection{Embedded methods}
+
+Embedded methods integrate feature selection into model training, either by
+modifying the objective function or by exploiting an intrinsic mechanism of the
+algorithm \cite{guyon2003introduction}. Unlike wrappers they do not train many
+models, which makes them more efficient. The two main families are
+regularization-based and tree-based methods.
+
+\paragraph{Regularization-based selection.} A penalty that sparsifies the
+parameters is added to the loss $\mathcal{L}(w; X, y)$:
+\begin{equation}
+  \min_{w}\ \mathcal{L}(w; X, y) + \lambda\, \Omega(w),
+\end{equation}
+where $\lambda > 0$ is the regularization strength and $\Omega$ the penalty.
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{L1 regularization (LASSO)} uses $\Omega(w) = \|w\|_1 = \sum_{j}|w_j|$.
+  Its key property is sparsity: many coefficients are exactly zero
+  \cite{tibshirani1996regression}. Geometrically, the L1 ball has corners on the
+  coordinate axes, where the optimum is likely to lie; features with zero weight
+  are removed from the model. For linear regression the LASSO solves
+  \begin{equation}
+    \min_{w}\ \frac{1}{2n}\|y - Xw\|_2^2 + \lambda\|w\|_1,
+  \end{equation}
+  and more coefficients become zero as $\lambda$ increases.
+  \item \emph{L2 regularization (ridge)} uses $\Omega(w) = \|w\|_2^2$. It shrinks
+  all weights smoothly but rarely sets them exactly to zero \cite{hoerl1970ridge};
+  the L2 ball is smooth, so the optimum is usually not on an axis. Ridge regression,
+  \begin{equation}
+    \min_{w}\ \frac{1}{2n}\|y - Xw\|_2^2 + \lambda\|w\|_2^2,
+  \end{equation}
+  stabilizes the estimates and tends to give similar weights to correlated
+  features instead of picking one of them, which makes it more stable under
+  multicollinearity but does not produce sparse solutions.
+  \item The \emph{elastic net} combines both penalties,
+  $\Omega(w) = \alpha\|w\|_1 + (1-\alpha)\|w\|_2^2$ with $\alpha\in[0,1]$
+  \cite{zou2005regularization}:
+  \begin{equation}
+    \min_{w}\ \frac{1}{2n}\|y - Xw\|_2^2 + \lambda\big(\alpha\|w\|_1 + (1-\alpha)\|w\|_2^2\big).
+  \end{equation}
+  It reduces to the LASSO for $\alpha = 1$ and to ridge regression for
+  $\alpha = 0$, and is well suited to settings with many correlated features.
+\end{enumerate}
+In practice the form and strength of the penalty are chosen by cross-validation:
+larger $\lambda$ gives simpler models, but too large a value leads to underfitting.
+
+\paragraph{Tree-based selection.} Decision trees and their ensembles have a
+built-in selection mechanism: at every node the algorithm chooses the feature and
+split point that maximize a splitting criterion (information gain, decrease of Gini
+impurity or of the mean squared error), and the contribution of each feature to
+these splits measures its importance.
+\begin{enumerate}[label=(\arabic*)]
+  \item In a single tree $T$, the importance of feature $X_j$ is the total impurity
+  decrease of the splits that use it \cite{breiman2017classification},
+  \begin{equation}
+    \text{Imp}(X_j, T) = \sum_{t \in T:\, v(t)=j} \Delta I(t),
+  \end{equation}
+  where $v(t)$ is the splitting variable of node $t$ and $\Delta I(t)$ the impurity
+  decrease (Gini index or entropy for classification, mean squared error for
+  regression).
+  \item Random forests provide two common measures \cite{breiman2001random}: the
+  \emph{mean decrease in impurity}, the average of $\text{Imp}(X_j, T)$ over the
+  trees $T\in\mathcal{T}$ of the forest,
+  \begin{equation}
+    \text{Imp}(X_j) = \frac{1}{|\mathcal{T}|} \sum_{T \in \mathcal{T}} \text{Imp}(X_j, T),
+  \end{equation}
+  and the \emph{permutation importance}, the drop in performance after randomly
+  permuting the values of $X_j$,
+  $\text{Imp}(X_j) = \text{Perf}_{\text{orig}} - \text{Perf}_{\text{perm},j}$,
+  which captures both main effects and interactions.
+  \item Gradient-boosted trees (e.g.\ XGBoost, LightGBM) fit a sequence of shallow
+  trees to the residuals of the previous model \cite{chen2016xgboost} and provide
+  importances based on split frequency or on the improvement brought by each
+  feature.
+  \item The \emph{Boruta} algorithm is an ``all-relevant'' method built on random
+  forests \cite{kursa2010feature}. It creates ``shadow'' features by randomly
+  permuting the original ones and keeps a feature when its importance is
+  significantly higher than that of the best shadow feature, iterating until the
+  status of every feature is decided.
+\end{enumerate}
+
+Embedded methods take into account both the relation between features and target
+and the needs of the model, and usually perform well in practice: compared with
+filters they consider interactions, and compared with wrappers they are more
+efficient. Like wrappers, however, the features they select are closely tied to the
+chosen model, which limits the generality of the results.
+
+\section{Prediction algorithms}
+
+Machine learning, a branch of artificial intelligence, simulates human learning
+from data so as to improve the performance of a task progressively: instead of
+following preset rules, the system learns from experience (data) to make
+predictions on unseen cases. Depending on how the algorithm learns, several
+paradigms are distinguished.
+
+\emph{Supervised learning}, the most widely used, trains a model on labelled data,
+where each training example comes with the correct output. By learning the mapping
+between inputs and labels the model generalizes to classification (e.g.\ spam
+detection) or regression (e.g.\ house prices) tasks, adjusting its parameters under
+the guidance of the known answers in order to predict new data accurately.
+\emph{Unsupervised learning} deals with unlabelled data and discovers structure on
+its own, for example by clustering similar points or by reducing the dimension to
+latent factors. \emph{Reinforcement learning} involves an agent interacting with an
+environment and learning by trial and error from rewards and penalties so as to
+maximize the long-term cumulative return. Other paradigms exist, such as
+semi-supervised learning, but these three form the basic framework. The rest of
+this thesis concentrates on supervised learning and describes support vector
+machines, random forests and artificial neural networks.
+
+\subsection{Support vector machines}
+
+The support vector machine (SVM) is a powerful and widely used supervised model
+rooted in statistical learning theory, in particular the Vapnik--Chervonenkis
+dimension and the principle of structural risk minimization
+\cite{boser1992training,cortes1995supportvector,vapnik1999nature}. It looks for the
+optimal decision boundary (hyperplane) that separates the classes, classifying the
+training samples correctly while keeping the largest possible distance (margin) to
+the closest samples, the support vectors \cite{boser1992training,burges1998tutorial}.
+
+For a linearly separable dataset $\{(x_i, y_i)\}_{i=1}^N$ with $x_i\in\mathbb{R}^d$
+and $y_i\in\{\pm1\}$, the SVM seeks a hyperplane
+$f(x) = \mathbf{w}\cdot x + b = 0$ maximizing the margin \cite{boser1992training}.
+This is equivalent to the convex quadratic program
+\begin{equation}
+\label{eq:svm_primal_hard}
+\begin{aligned}
+  \min_{\mathbf{w}, b}\quad & \tfrac{1}{2}\|\mathbf{w}\|^2 \\
+  \text{subject to}\quad & y_i(\mathbf{w}\cdot x_i + b) \ge 1, \quad i = 1, \dots, N,
+\end{aligned}
+\end{equation}
+where minimizing $\|\mathbf{w}\|^2$ maximizes the margin $2/\|\mathbf{w}\|$ and the
+constraints ensure that every sample is correctly classified outside the margin
+\cite{burges1998tutorial}.
+
+Real data are rarely linearly separable. Cortes and Vapnik introduced the
+\emph{soft margin} \cite{cortes1995supportvector}, which allows some samples to
+violate the margin or be misclassified through slack variables $\xi_i \ge 0$, with
+constraints $y_i(\mathbf{w}\cdot x_i + b) \ge 1 - \xi_i$ and a penalty
+$C\sum_i \xi_i$, where $C > 0$ balances margin maximization against training
+errors:
+\begin{equation}
+\label{eq:svm_primal_soft}
+\begin{aligned}
+  \min_{\mathbf{w}, b, \boldsymbol{\xi}}\quad & \tfrac{1}{2}\|\mathbf{w}\|^2 + C \sum_{i=1}^N \xi_i \\
+  \text{subject to}\quad & y_i(\mathbf{w}\cdot x_i + b) \ge 1 - \xi_i,\quad \xi_i \ge 0, \quad i = 1, \dots, N.
+\end{aligned}
+\end{equation}
+A large $C$ penalizes errors heavily and may shrink the margin; a small $C$
+tolerates more errors in exchange for a wider margin.
+
+Introducing Lagrange multipliers $\alpha_i \ge 0$ gives the dual problem
+\cite{burges1998tutorial}, whose number of variables depends on $N$ rather than on
+$d$ and which is well suited to kernels:
+\begin{equation}
+\label{eq:svm_dual}
+\begin{aligned}
+  \max_{\boldsymbol{\alpha}}\quad & W(\boldsymbol{\alpha}) = \sum_{i=1}^N \alpha_i - \frac{1}{2} \sum_{i=1}^N \sum_{j=1}^N \alpha_i \alpha_j y_i y_j (x_i \cdot x_j) \\
+  \text{subject to}\quad & \sum_{i=1}^N \alpha_i y_i = 0, \qquad 0 \le \alpha_i \le C, \quad i = 1, \dots, N.
+\end{aligned}
+\end{equation}
+By the Karush--Kuhn--Tucker complementary slackness conditions, $\alpha_i > 0$ only
+for samples on or inside the margin (including misclassified ones in the
+soft-margin case) \cite{burges1998tutorial}; these are the support vectors, which
+define the decision boundary, and $\mathbf{w} = \sum_i \alpha_i y_i x_i$
+\cite{boser1992training,burges1998tutorial}.
+
+In the dual \eqref{eq:svm_dual} the data enter only through inner products
+$x_i\cdot x_j$, which enables the \emph{kernel trick}
+\cite{boser1992training,cortes1995supportvector}: the data are implicitly mapped by
+a non-linear map $\Phi$ into a high- or infinite-dimensional Hilbert space
+$\mathcal{H}$ where they become (approximately) linearly separable, and only the
+kernel $K(x_i, x_j) = \langle \Phi(x_i), \Phi(x_j) \rangle_{\mathcal{H}}$ needs to be
+evaluated. By Mercer's theorem, any symmetric positive semi-definite function
+satisfying suitable conditions is a valid kernel. Replacing the inner product by
+the kernel gives
+\begin{equation}
+\label{eq:svm_dual_kernel}
+\begin{aligned}
+  \max_{\boldsymbol{\alpha}}\quad & \sum_{i=1}^N \alpha_i - \frac{1}{2} \sum_{i=1}^N \sum_{j=1}^N \alpha_i \alpha_j y_i y_j K(x_i, x_j) \\
+  \text{subject to}\quad & \sum_{i=1}^N \alpha_i y_i = 0, \qquad 0 \le \alpha_i \le C,
+\end{aligned}
+\end{equation}
+and the decision function
+\begin{equation}
+\label{eq:svm_decision_kernel}
+f(x) = \operatorname{sign}\Big( \sum_{i=1}^N \alpha_i y_i K(x_i, x) + b \Big),
+\end{equation}
+where $b$ is computed from any support vector with $0 < \alpha_i < C$
+\cite{burges1998tutorial}. Common kernels are
+\begin{itemize}
+  \item linear: $K(x_i, x_j) = x_i \cdot x_j$;
+  \item polynomial: $K(x_i, x_j) = (\gamma\, x_i \cdot x_j + r)^q$, with parameters
+  $\gamma$, $r$ and degree $q$;
+  \item Gaussian radial basis function (RBF):
+  $K(x_i, x_j) = \exp(-\gamma \|x_i - x_j\|^2)$, where $\gamma > 0$ controls the
+  width; it corresponds to an infinite-dimensional feature space and handles
+  complex non-linear relations well;
+  \item sigmoid: $K(x_i, x_j) = \tanh(\gamma\, x_i \cdot x_j + r)$.
+\end{itemize}
+The kernel and its parameters are crucial for performance and are usually chosen by
+cross-validation. By maximizing the margin, the SVM controls model complexity
+implicitly and generalizes well even with infinite-dimensional kernels
+\cite{burges1998tutorial,vapnik1999nature}.
+
+\subsection{Random forests}
+
+The random forest (RF), proposed by Breiman in 2001, is a powerful ensemble method
+for classification and regression \cite{breiman2001random}. It builds a ``forest''
+of decision trees and aggregates their predictions to improve accuracy and
+robustness, combining decision trees as base learners, bootstrap aggregation,
+random feature selection during tree construction, and aggregation of the
+predictions \cite{breiman2001random}.
+
+\paragraph{Tree construction.} Each tree is grown by binary recursive
+partitioning, similar to classification and regression trees
+\cite{breiman2001random,cutler2012random}. Starting from the root, which contains all
+training samples, the algorithm searches at every node for the feature and split
+point that divide the data into two children that are as ``pure'' as possible,
+i.e.\ whose samples mostly belong to one class or have similar target values. The
+procedure is repeated recursively until a stopping rule is met: too few samples in
+the node, a pure node, a maximum depth, or no significant improvement from further
+splitting \cite{cutler2012random}. In the standard algorithm trees are grown to
+maximal depth without pruning to keep their bias low \cite{breiman2001random};
+individual trees then overfit, which the ensemble compensates.
+
+The split is chosen by the largest decrease in an impurity measure. For
+classification the common measures are:
+\begin{enumerate}[label=(\arabic*)]
+  \item the \emph{Gini impurity}, the probability that two samples drawn at random
+  from the node have different labels. For a node $m$ with data $D_m$ and $Q$
+  classes \cite{ayllon-gavilan2024splitting},
+  \begin{equation}
+    G(D_m) = 1 - \sum_{q=1}^{Q} \hat{p}_{q|m}^{\,2},
+  \end{equation}
+  where $\hat{p}_{q|m}$ is the proportion of class $q$ in the node; $G=0$ for a pure
+  node. A split $\theta$ into children $m_l$ and $m_r$ is rated by
+  \begin{equation}
+    \phi_{\text{Gini}}(D_m, \theta) = G(D_m) - \big(\hat{p}_l\, G(D_{m_l}) + \hat{p}_r\, G(D_{m_r})\big),
+  \end{equation}
+  where $\hat{p}_l$, $\hat{p}_r$ are the fractions of samples sent to each child
+  \cite{ayllon-gavilan2024splitting}; the Gini index is the default criterion of
+  many implementations \cite{nembrini2018revival};
+  \item the \emph{information gain}, based on the entropy
+  $H(D_m) = -\sum_{q} \hat{p}_{q|m} \log_2 \hat{p}_{q|m}$, which ranges from $0$
+  (pure node) to $\log_2 Q$ (uniform classes):
+  \begin{equation}
+    IG(D_m, \theta) = H(D_m) - \big(\hat{p}_l\, H(D_{m_l}) + \hat{p}_r\, H(D_{m_r})\big).
+  \end{equation}
+\end{enumerate}
+For regression the usual criterion is the reduction of the mean squared error
+$\frac{1}{|D_m|} \sum_{i \in D_m} (y_i - \bar{y}_m)^2$ (variance reduction)
+\cite{srihith2023forest}.
+
+\paragraph{Bootstrap aggregation (bagging).} Each tree is trained on a different
+bootstrap sample and the predictions are aggregated \cite{breiman1996bagging}.
+From a training set $L$ of $N$ samples, the $k$-th tree uses a sample $L^{(k)}$ of
+$N$ draws with replacement; for large $N$ it contains about
+$1 - (1 - 1/N)^N \approx 1 - e^{-1} \approx 63.2\%$ of the distinct original
+samples, and the remaining \emph{out-of-bag} (OOB) samples can be used for
+evaluation and importance estimation. Bagging is particularly effective for
+unstable learners such as unpruned trees \cite{breiman2001random}: averaging or
+voting over models trained on different samples smooths out the fluctuations due to
+the particular noise of each sample, which greatly reduces the variance of the
+ensemble and the risk of overfitting \cite{breiman1996bagging}.
+
+\paragraph{Random feature selection.} On top of bagging, the forest randomizes the
+features considered at each split, in the spirit of Ho's random subspace method
+\cite{ho1998random}: at every node, a subset of $m \ll p$ features is drawn without
+replacement from the $p$ available ones and the best split is searched only among
+them, with $m$ fixed for the whole forest \cite{breiman2001random}. This further
+decorrelates the trees: if every split could use all features, strong predictors
+would dominate the early splits of most trees, which would become similar.
+Restricting the candidates lets locally good features be used, gives each tree its
+own growth path, forces the exploration of different feature combinations, reduces
+the dependence on a few dominant features, and helps to detect features that are
+predictive only in combination \cite{breiman2001random}.
+
+\paragraph{Aggregation.} Once the $M$ trees $\{h(\mathbf{x}, \Theta_k)\}_{k=1}^M$ are
+built ($\Theta_k$ collects the randomness of tree $k$: its bootstrap sample and the
+feature subsets used at its nodes), the prediction for a new input $\mathbf{x}$ is
+obtained by majority vote for classification \cite{breiman2001random},
+\begin{equation}
+  \hat{f}_{RF}(\mathbf{x}) = \underset{j \in \mathcal{Y}}{\operatorname{argmax}} \sum_{k=1}^{M} \mathbb{I}\big(h(\mathbf{x}, \Theta_k) = j\big),
+\end{equation}
+and by averaging for regression \cite{cutler2012random},
+$\hat{f}_{RF}(\mathbf{x}) = \frac{1}{M} \sum_{k} h(\mathbf{x}, \Theta_k)$. Combining
+many diverse (thanks to bagging and feature randomization) and individually
+accurate trees smooths out the bias and variance of single models and yields
+predictions that are more accurate and robust than those of any single tree.
+
+\subsection{Artificial neural networks}
+
+Artificial neural networks (ANNs) are inspired by the structure of the brain: they
+imitate the way biological neurons communicate by connecting simplified neurons
+(nodes) into a massively parallel system \cite{viera-martin2022artificial}.
+
+\paragraph{Artificial neuron.} A neuron receives input signals, computes their
+weighted sum, adds a bias that acts as an adjustable threshold, and applies an
+activation function that introduces non-linearity; its output is passed on to the
+next layer \cite{han2018artificial}. For inputs $\mathbf{x} = (x_1,\dots,x_n)$ with
+weights $\mathbf{w} = (w_1,\dots,w_n)$ and bias $b$,
+\begin{equation*}
+  z = \sum_{i=1}^{n} x_i w_i + b = \mathbf{x}\cdot\mathbf{w} + b, \qquad a = \sigma(z).
+\end{equation*}
+In a network with $L$ layers, the weights between layers $l-1$ and $l$ form a matrix
+$\mathbf{W}^{(l)}\in\mathbb{R}^{n_l\times n_{l-1}}$ and the biases a vector
+$\mathbf{b}^{(l)}\in\mathbb{R}^{n_l}$, so that
+\begin{equation*}
+  \mathbf{z}^{(l)} = \mathbf{W}^{(l)} \mathbf{a}^{(l-1)} + \mathbf{b}^{(l)}, \qquad
+  \mathbf{a}^{(l)} = \sigma(\mathbf{z}^{(l)}),
+\end{equation*}
+with $\sigma$ applied elementwise. Training consists in finding the weights and
+biases that minimize a loss function.
+
+\paragraph{Activation functions.} Non-linear activations are what allows networks to
+represent complex patterns: without them, any number of layers collapses to a
+single linear map. Common choices are listed in Table~\ref{tab:activation_functions}
+\cite{mienye2024recurrent}.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Common activation functions.}
+  \label{tab:activation_functions}
+  \begin{tabularx}{\linewidth}{@{}p{5.2em}p{13em}p{7em}X@{}}
+    \toprule
+    Function & Expression & Range & Properties and typical use \\
+    \midrule
+    Sigmoid & $\sigma(x) = \dfrac{1}{1+e^{-x}}$ & $(0, 1)$ & Smooth; saturates, causing vanishing gradients. Output layer for binary classification. \\
+    \addlinespace
+    Tanh & $\tanh(x) = \dfrac{e^x - e^{-x}}{e^x + e^{-x}}$ & $(-1, 1)$ & Zero-centred and smooth; also suffers from vanishing gradients. Hidden layers. \\
+    \addlinespace
+    ReLU & $f(x) = \max(0, x)$ & $[0, +\infty)$ & Cheap; avoids vanishing gradients for positive inputs; neurons can ``die''. Hidden layers. \\
+    \addlinespace
+    Leaky ReLU & $f(x) = x$ if $x \ge 0$, $\alpha x$ otherwise ($\alpha$ small) & $(-\infty, +\infty)$ & Avoids dying neurons with a small negative slope. Hidden layers. \\
+    \addlinespace
+    Softmax & $\sigma(\mathbf{z})_i = \dfrac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}$ & $(0, 1)$, sums to 1 & Turns scores into a probability distribution. Output layer for multi-class problems. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The choice of activation matters: ReLU avoids vanishing gradients for positive
+inputs and usually trains faster than sigmoid or tanh, which can suffer from
+vanishing gradients in deep networks, while the zero-centred output of tanh can
+speed up the convergence of subsequent layers.
+
+\paragraph{Architectures.} The basic architecture is the feed-forward neural network
+(FNN); a multilayer perceptron (MLP) is an FNN with at least one hidden layer and
+non-linear activations. Information flows in one direction, from input to output,
+without cycles; with $a^{(0)} = \mathbf{x}$,
+\begin{equation*}
+  z^{(l)} = W^{(l)}a^{(l-1)} + b^{(l)}, \qquad a^{(l)} = \varphi^{(l)}(z^{(l)}),
+\end{equation*}
+and the output is $y = a^{(L)}$.
+
+Specialized architectures handle structured data. Convolutional neural networks
+(CNNs) process grid-like data such as images. Inspired by the visual cortex, they
+rely on local receptive fields, weight sharing and pooling: convolutional layers
+slide learnable filters over the input to extract local features, weight sharing
+keeps the parameters of a filter identical across positions (greatly reducing the
+number of parameters and giving translation invariance), and pooling layers
+downsample the feature maps to reduce dimension and computation and increase
+robustness. A typical CNN alternates convolution, activation and pooling layers and
+ends with fully connected layers for classification or regression.
+
+Recurrent neural networks (RNNs) process sequences such as time series, text or
+speech. Their connection graph contains cycles, which gives them a memory of past
+inputs: at time step $t$ the network combines the input $x^{(t)}$ with the previous
+hidden state $h^{(t-1)}$,
+\begin{equation*}
+  h^{(t)} = \varphi_h \big(W_{xh}x^{(t)} + W_{hh}h^{(t-1)} + b_h\big), \qquad
+  y^{(t)} = \varphi_y \big(W_{hy}h^{(t)} + b_y\big).
+\end{equation*}
+Simple RNNs suffer from vanishing or exploding gradients on long-range
+dependencies, which motivated gated variants such as long short-term memory (LSTM)
+networks and gated recurrent units (GRU) that control the flow of information and
+gradients more effectively.
