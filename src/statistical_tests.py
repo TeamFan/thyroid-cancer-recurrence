@@ -61,13 +61,17 @@ def gvif(X: pd.DataFrame) -> pd.DataFrame:
         cols += list(block.columns)
     D = pd.concat(design, axis=1)
     R = np.corrcoef(D.to_numpy(), rowvar=False)
-    _, logdet_all = np.linalg.slogdet(R)
+    sign_all, logdet_all = np.linalg.slogdet(R)
+    if sign_all <= 0:
+        raise ValueError("Correlation matrix R is not positive definite")
     rows = []
     for var, bcols in blocks.items():
         idx = [cols.index(c) for c in bcols]
         rest = [i for i in range(len(cols)) if i not in idx]
-        _, ld_a = np.linalg.slogdet(R[np.ix_(idx, idx)])
-        _, ld_b = np.linalg.slogdet(R[np.ix_(rest, rest)])
+        sign_a, ld_a = np.linalg.slogdet(R[np.ix_(idx, idx)])
+        sign_b, ld_b = np.linalg.slogdet(R[np.ix_(rest, rest)])
+        if sign_a <= 0 or sign_b <= 0:
+            raise ValueError(f"Principal submatrix for {var} is not positive definite")
         g = float(np.exp(ld_a + ld_b - logdet_all))
         df_ = len(idx)
         adj = g ** (1.0 / (2 * df_))
