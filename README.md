@@ -1,72 +1,77 @@
-# Factor Analysis and Prediction of Thyroid Cancer Recurrence
+# Factor analysis and prediction of thyroid cancer recurrence
 
-Undergraduate thesis (B.Sc. Information and Computing Science, Southwest Petroleum
-University, 2025, supervised by Prof. Bin Zhou).
+[Undergraduate thesis](thesis/main.pdf) · [Download PDF](https://github.com/TeamFan/thyroid-cancer-recurrence/raw/refs/heads/main/thesis/main.pdf) · [LaTeX](thesis/main.tex) · [References](thesis/references.bib) · [Citation](CITATION.cff)
 
-[Full thesis](thesis/main.pdf) · [Held-out scores and contrasts](results/paired.json) · [Repeated grouped evaluation](results/tables/profiles.csv)
+How much do other clinical fields add to recorded treatment response when
+classifying recurrence? The [UCI cohort](https://archive.ics.uci.edu/dataset/915/differentiated+thyroid+cancer+recurrence)
+contains 383 records with 16 predictors. The file includes follow-up
+information without individual response assessment or event dates.
+The comparison therefore concerns retrospective classification.
 
-How much do other clinical fields add to recorded treatment response when classifying recurrence? I compare rankings, probability errors and decisions on 383 records with 16 predictors in the [UCI cohort](https://archive.ics.uci.edu/dataset/915/differentiated+thyroid+cancer+recurrence). The file includes follow-up information but no individual assessment and event dates. The analysis concerns retrospective classification.
+## What treatment response explains
 
-| Folder | Content |
-|---|---|
-| [`thesis/`](thesis) | Thesis in English (`main.tex`, `chapters/`, `references.bib`) and compiled `main.pdf` |
-| [`src/`](src) | Analysis pipeline |
-| [`results/`](results) | Model results (JSON), tables (CSV) and figures used by the thesis |
-| [`data/`](data) | `Thyroid_Diff.csv` (UCI dataset, CC BY 4.0) |
+The training recurrence rate in each response category gives a test AUC
+of 0.9871. The full random forest gains 0.0064 in AUC (paired 95%
+bootstrap interval −0.0078 to 0.0236). Only 40 of the 1,863 positive–negative
+test pairs share a response category. The forest gains 15 concordance
+credits within these pairs and loses three across categories.
 
-## Pipeline
+A score that shrinks risk-specific proportions towards the response
+mean gains the same 15 credits and keeps all 1,819 cross-category
+credits. This exploratory score gives test AUC 0.9952 and Brier score
+0.0200. Across repeated nested folds in the training sample, the full
+ridge model ranks first among the four reference scores (mean AUC
+0.9793 and Brier score 0.0417).
 
-```bash
-pip install -r requirements.txt
-python src/run_all.py
-python -m unittest discover -s src
-cd thesis && latexmk -pdf main.tex   # or: tectonic main.tex
-```
+## Held-out classification
 
-| Script | Step |
-|---|---|
-| `eda.py` | Descriptive statistics and distribution / cross-tabulation figures |
-| `statistical_tests.py` | Chi-square tests with Cramér's V, Mann–Whitney tests for age, sex × smoking logistic interaction, association matrix, generalized VIF |
-| `conditional_tests.py` | Exact conditional Pearson tails for categorical predictors and Holm adjustment across 16 comparisons |
-| `feature_selection.py` | Bootstrap-stabilized L1 logistic regression (1000 resamples, training set only) and random-forest importances |
-| `svm.py` | Kernel comparison, grid search (RBF / sigmoid), evaluation |
-| `random_forest.py` | Strongly regularized forest on all and on the selected features |
-| `ann.py` | One-hidden-layer network (PyTorch): 37 ReLU units, dropout 0.5, L2, Adam, early stopping |
-| `compare_models.py` | Test-set comparison table and ROC curves |
-| `ablation.py` | Ridge logistic models with and without treatment response, tuned by validation log loss |
-| `profiles.py` | Risk and response cell estimates, nested five-fold comparisons with matching profiles kept together |
-| `paired.py` | Paired AUC intervals, within-response pair credits, Brier scores and profile overlap |
-
-The stratified split assigns 287 records to training and 96 to testing. Feature selection, tuning and threshold search use the training records. The classifier tables include 2,000-draw bootstrap intervals. The paired comparisons use 10,000 stratified resamples with shared indices. Nested evaluation repeats the allocation of 270 distinct training profiles ten times. In `profiles.csv`, repetitions 1–10 identify the outer folds. Repetition 0 holds the test results after tuning on all training records with grouped folds.
-
-## Main results
-
-* Strongest factors: response to initial treatment (Cramér's V 0.90), ATA risk
-  (0.74), N stage / adenopathy (0.63), T stage (0.60).
-* Selected predictors (selection probability > 0.7): treatment response, ATA risk,
-  clinical stage, thyroid function, N stage, T stage, pathology.
-* Test-set performance (96 patients, 27 recurrences):
+A stratified split (seed 42) assigns 287 records to training and 96 to
+testing, including 27 recurrences in the test set. Selection, tuning and
+threshold choice use training records. Parentheses in the last column
+give the selected threshold.
 
 | Model | Test AUC | Accuracy (0.5) | F1 (0.5) | F1 at training-selected threshold |
-|---|---|---|---|---|
+| --- | ---: | ---: | ---: | ---: |
 | SVM, RBF, 7 features | 0.978 | 0.969 | 0.943 | 0.909 (0.15) |
 | Random forest, 16 features | 0.994 | 0.938 | 0.897 | 0.902 (0.60) |
 | Random forest, 7 features | 0.991 | 0.938 | 0.897 | 0.897 (0.50) |
 | Neural network, 16 features | 0.992 | 0.969 | 0.943 | 0.881 (0.25) |
 | Neural network, 7 features | 0.990 | 0.938 | 0.880 | 0.945 (0.45) |
 
-The training recurrence rate within each treatment-response category gives
-a reference AUC of 0.9871. The full forest gains 0.0064 in AUC (paired
-95% bootstrap interval −0.0078 to 0.0236). The seven-variable SVM has the
-lowest Brier score among the five classifiers above (0.0243). Seven test records match a training profile
-on all 16 predictors. Excluding them changes each of the five AUCs by less than 0.002.
+The [seven selected predictors](results/tables/bootstrap_selection_probability.csv)
+are treatment response, ATA risk, clinical stage, thyroid function,
+N stage, T stage and pathology. Seven test records match a training
+profile on all 16 predictors. Excluding them changes each AUC in the
+table by less than 0.002.
 
-Matched ridge logistic models give an AUC of 0.9348 without response and
-0.9909 with it (difference 0.0561, paired 95% interval 0.0097 to 0.1176).
-The timing of response assessment limits interpretation to retrospective
-classification in this cohort.
+The [paired analysis](results/paired.json) uses 10,000 stratified resamples
+with shared indices. Matched ridge models give AUC 0.9348 without response
+and 0.9909 with it (difference 0.0561, paired 95% interval 0.0097 to
+0.1176). Keeping identical profiles together during tuning changes the
+selected penalty for the 15-field model and gives test AUC 0.9450.
+In the [grouped evaluation](results/tables/profiles.csv), repetitions
+1–10 cover the outer folds on 270 distinct training profiles. Repetition
+0 records the test scores after grouped tuning on all training records.
 
+## Data and reproduction
 
-Only 40 of the 1,863 positive–negative test pairs share a response category. The full forest gains 15 concordance credits within these pairs and loses three across categories. A score that shrinks risk-specific proportions towards each response mean gains the same 15 credits and keeps all 1,819 cross-category credits of the response-only score.
+Shiva Borzooei and Aidin Tarokhian (2023), [Differentiated Thyroid Cancer
+Recurrence](https://doi.org/10.24432/C5632J), UCI Machine Learning
+Repository. The [data file](data/Thyroid_Diff.csv) is available under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-This exploratory two-field score achieves test AUC 0.9952 and Brier score 0.0200. Across repeated nested folds in the training sample, the full ridge model ranks first among the four reference scores (mean AUC 0.9793 and Brier score 0.0417). Grouped tuning selects a different penalty for the 15-field model and gives test AUC 0.9450. The thesis distinguishes that estimate from the stratified tuning comparison above.
+The thesis builds from the archived tables and figures with
+`latexmk -cd -pdf thesis/main.tex`. To run the [analysis pipeline](src/run_all.py),
+use the following commands from the repository root.
+
+```bash
+python -m pip install -r requirements.txt
+python src/run_all.py
+python -m unittest discover -s src
+```
+
+The pipeline writes [statistical tests](results/statistical_tests.json),
+[feature selection frequencies](results/feature_selection.json),
+[classifier comparisons](results/tables/model_comparison.csv) and
+[paired contrasts](results/paired.json). The [conditional tests](src/conditional_tests.py)
+use exact conditional Pearson tails and a Holm adjustment over 16 fields.
