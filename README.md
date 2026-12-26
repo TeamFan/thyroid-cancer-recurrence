@@ -1,6 +1,6 @@
 # Factor analysis and prediction of thyroid cancer recurrence
 
-[Undergraduate thesis](thesis/main.pdf) · [Download PDF](https://github.com/TeamFan/thyroid-cancer-recurrence/raw/refs/heads/main/thesis/main.pdf) · [LaTeX](thesis/main.tex) · [References](thesis/references.bib) · [Citation](CITATION.cff)
+[Read PDF](https://teamfan.github.io/thyroid-cancer-recurrence/thyroid-recurrence.pdf) · [GitHub](thesis/main.pdf) · [LaTeX](thesis/main.tex) · [References](thesis/references.bib) · [Citation](CITATION.cff)
 
 How much do other clinical fields add to recorded treatment response when
 classifying recurrence? The [UCI cohort](https://archive.ics.uci.edu/dataset/915/differentiated+thyroid+cancer+recurrence)
