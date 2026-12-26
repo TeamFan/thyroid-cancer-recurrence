@@ -61,8 +61,12 @@ Repository. The [data file](data/Thyroid_Diff.csv) is available under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The thesis builds from the archived tables and figures with
-`latexmk -cd -pdf thesis/main.tex`. To run the [analysis pipeline](src/run_all.py),
-use the following commands from the repository root.
+`latexmk -cd -pdf thesis/main.tex`. The [analysis pipeline](src/run_all.py)
+uses Python 3.11 or later and scikit-learn 1.9.x. In this version the
+[forest](https://github.com/scikit-learn/scikit-learn/blob/1.9.0/sklearn/ensemble/_forest.py)
+uses class weights to draw the bootstrap samples. This affects both
+leaf probabilities and the records available for out-of-bag scoring.
+Run these commands from the repository root.
 
 ```bash
 python -m pip install -r requirements.txt
