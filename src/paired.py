@@ -5,6 +5,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ablation import tuned_scores
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -35,6 +37,10 @@ def compare(data, train, test, draws=10000):
                         raise ValueError(f"{label}: mismatch in {field} {k}")
             np.testing.assert_allclose(auc_kernel(p, y).mean(), record["test_default"]["auc"])
             scores[label] = p
+    tuning = {}
+    for name, drop in [("Ridge16", []), ("Ridge15", ["Response"])]:
+        scores[name], tuning[name] = tuned_scores(fit.drop(columns=drop),
+                                                 hold.drop(columns=drop))
     rng = np.random.default_rng(42)
     # Independent within-class resampling, shared across all models.
     def counts(n):
@@ -50,11 +56,11 @@ def compare(data, train, test, draws=10000):
                           auc_unseen=auc_kernel(p[unseen], y[unseen]).mean())
     contrasts = {}
     for a, b in [(k, "Response") for k in scores if k != "Response"] + [
-            ("RF16", "RF7"), ("ANN16", "ANN7"), ("RF16", "SVM")]:
+            ("RF16", "RF7"), ("ANN16", "ANN7"), ("RF16", "SVM"), ("Ridge16", "Ridge15")]:
         contrasts[a+"-"+b] = dict(delta=rows[a]["auc"]-rows[b]["auc"],
                                     interval=np.quantile(boot[a]-boot[b], [.025, .975]).tolist())
     return dict(n=len(y), unseen=int(unseen.sum()), unseen_events=int(y[unseen].sum()),
-                scores=rows, contrasts=contrasts)
+                scores=rows, contrasts=contrasts, ridge=tuning)
 
 
 if __name__ == "__main__":
