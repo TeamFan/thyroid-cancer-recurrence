@@ -1,11 +1,13 @@
 \chapter{Reproducibility}
 \label{app:code}
 
-The analysis reads \texttt{data/Thyroid\_Diff.csv}. Run the following
-commands from the project directory.
+The analysis reads \texttt{data/Thyroid\_Diff.csv}. Use Python 3.11 or
+later. The requirements specify scikit-learn 1.9.x for the balanced
+bootstrap in Chapter~2. Run the analysis from the project directory.
 \begin{verbatim}
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python src/run_all.py
+python -m unittest discover -s src
 \end{verbatim}
 
 \begin{center}
@@ -30,8 +32,9 @@ python src/run_all.py
 \end{tabular}
 \end{center}
 
-The numerical results (JSON) and tables (CSV) are written to \texttt{results/}, and
-the figures to \texttt{results/figures/}, from which this document reads them.
+The scripts write results and tables to \texttt{results/} and plots to
+\texttt{results/figures/}. The archived figures suffice to compile the
+thesis with \texttt{latexmk -cd -pdf thesis/main.tex}.
 
 The split uses seed 42 and stratification on recurrence. The 96 held-out
 rows retain their split order in each vector of fitted probabilities.

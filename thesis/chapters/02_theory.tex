@@ -20,21 +20,21 @@ summarizes their computational and statistical trade-offs.
   \small
   \caption{Comparison of feature selection methods.}
   \label{tab:feature_selection_compare}
-  \begin{tabularx}{\linewidth}{@{}p{4.5em}XXX@{}}
+  \begin{tabularx}{\linewidth}{@{}p{4.5em}*{3}{>{\raggedright\arraybackslash}X}@{}}
     \toprule
     \textbf{Class} & \textbf{Principle} & \textbf{Advantages} & \textbf{Drawbacks} \\
     \midrule
-    Filter & Evaluates each feature's relation to the target with a statistical measure, independently of the learner &
-      Fast; independent of the learning algorithm; suited to high-dimensional data &
-      Ignores feature interactions; not tailored to a specific model \\
+    Filter & Scores associations in the data before model fitting &
+      A ranking can serve several learners &
+      A marginal score can miss joint effects \\
     \addlinespace
-    Wrapper & Searches for the subset that maximizes the performance of a learning algorithm &
-      Accounts for interactions; optimized for a given model; often more accurate &
-      Expensive; prone to overfitting; results depend on the chosen model \\
+    Wrapper & Fits the learner on candidate subsets &
+      Evaluates the chosen prediction criterion directly &
+      Many fits and a risk of selecting a chance improvement \\
     \addlinespace
-    Embedded & Performs selection during model training &
-      Cheaper than wrappers; accounts for interactions; training and selection in one step &
-      Results depend on the learning algorithm; less flexible \\
+    Embedded & Selects variables during fitting &
+      Uses a penalty or the split structure of a tree &
+      The selected variables depend on the model and its tuning \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -86,32 +86,33 @@ separately. Common scores are:
 \paragraph{Multivariate filters} take relations between features into account,
 identifying redundant features and keeping complementary ones. The minimum
 redundancy maximum relevance (mRMR) algorithm \cite{peng2005feature}, for example,
-solves
+balances relevance and redundancy through the criterion
 \begin{equation}\label{eq:mrmr}
   \max_{S} \left[ \frac{1}{|S|}\sum_{i \in S}MI(f_i, Y) - \frac{1}{|S|^2}\sum_{i,j \in S}MI(f_i, f_j) \right],
 \end{equation}
 where $S$ is the selected set; the first term rewards relevance to the target and
 the second penalizes redundancy among the selected features.
 
-Filters are fast, simple and scale to high-dimensional data, which makes them a
-natural first stage when the number of features is very large, and they provide a
-model-independent measure of importance. Their limitations are equally clear:
-univariate filters miss features that are only predictive in combination,
-multivariate filters still ignore the interaction between the features and the
-learning algorithm, and the selected subset is not optimized for any particular
-model.
+An association test can answer a different question from a prediction
+comparison. Two fields may each rank highly in a marginal screen
+because they separate the same patients. The extra information the
+second field supplies after observing the first then depends on the
+remaining variation within each group. Chapter~5 examines this point
+by comparing patient pairs that share a response category.
 
 \subsection{Wrapper methods}
 
-Wrapper methods ``wrap'' the selection around a learning algorithm and use its
-performance to evaluate feature subsets \cite{kohavi1997wrappers}. They solve
+A wrapper evaluates candidate subsets by fitting a specified learner
+\cite{kohavi1997wrappers}. Its target is
 \begin{equation}
-  S^* = \arg\max_{S \subseteq \mathcal{F}} \text{Perf}(S),
+  S^* \in \arg\max_{\varnothing \ne S \subseteq \mathcal{F}} \text{Perf}(S),
 \end{equation}
 where $\mathcal{F}$ is the full feature set and $\text{Perf}(S)$ the performance
 (accuracy, AUC or a cross-validation score) of the model trained on the subset $S$.
-Because there are $2^d$ subsets of $d$ features, exhaustive search is infeasible
-and heuristic searches are used:
+Even with 16 fields, exhaustive search would evaluate $2^{16}-1=65{,}535$
+nonempty subsets. With five folds this gives 327,675 fits for one
+learner at one hyperparameter setting. Three common search strategies
+reduce this cost.
 \begin{enumerate}[label=(\arabic*)]
   \item \emph{Forward selection} starts from the empty set and repeatedly adds the
   feature that improves the model most, until no improvement remains or a target
@@ -123,33 +124,32 @@ and heuristic searches are used:
   recursively removes the least important ones according to the model's importance
   scores, retraining each time.
 \end{enumerate}
-Stochastic searches such as genetic algorithms or simulated annealing explore the
-space more globally and help avoid local optima.
-
-Because they optimize the predictive performance of a specific learner, wrappers
-are usually more accurate than filters, account for interactions between features
-and select subsets well matched to the chosen model. On the other hand, they
-require many rounds of training and evaluation, they can overfit the training data
-because the selection itself is optimized on it, and the selected subset depends
-heavily on the learning algorithm, which limits its generality.
+A learner that models interactions can reward the joint inclusion of
+two fields. A forward search may still miss the pair if neither field
+helps on its own. Selection also favours subsets that score well by
+chance. An assessment of the whole procedure must therefore repeat
+the search within each training fold and evaluate the chosen model on
+observations held out from that search. In Chapter~4 the seven fields
+are fixed before comparing classifiers. The resulting fold scores
+describe those fits conditional on the earlier selection.
 
 \subsection{Embedded methods}
 
-Embedded methods integrate feature selection into model training, either by
-modifying the objective function or by exploiting an intrinsic mechanism of the
-algorithm \cite{guyon2003introduction}. Unlike wrappers they do not train many
-models, which makes them more efficient. The two main families are
-regularization-based and tree-based methods.
+Embedded methods select variables through the fitting criterion
+\cite{guyon2003introduction}. An $\ell_1$ penalty can drive individual
+coefficients to zero. A tree selects a variable when it uses that
+variable to split a node. Both choices depend on the other predictors
+available during fitting.
 
-\paragraph{Regularization-based selection.} A penalty that sparsifies the
-parameters is added to the loss $\mathcal{L}(w; X, y)$:
+\paragraph{Regularization-based selection.} With coefficient vector
+$w$, loss $\mathcal L$ and penalty $\Omega$, the fitting problem is
 \begin{equation}
   \min_{w}\ \mathcal{L}(w; X, y) + \lambda\, \Omega(w),
 \end{equation}
 where $\lambda > 0$ is the regularization strength and $\Omega$ the penalty.
 \begin{enumerate}[label=(\arabic*)]
   \item \emph{L1 regularization (LASSO)} uses $\Omega(w) = \|w\|_1 = \sum_{j}|w_j|$.
-  Its key property is sparsity: many coefficients are exactly zero
+  The penalty can set individual coefficients to zero
   \cite{tibshirani1996regression}. Geometrically, the L1 ball has corners on the
   coordinate axes, where the optimum is likely to lie; features with zero weight
   are removed from the model. For linear regression the LASSO solves
@@ -178,46 +178,38 @@ where $\lambda > 0$ is the regularization strength and $\Omega$ the penalty.
 In practice the form and strength of the penalty are chosen by cross-validation:
 larger $\lambda$ gives simpler models, but too large a value leads to underfitting.
 
-\paragraph{Tree-based selection.} Decision trees and their ensembles have a
-built-in selection mechanism: at every node the algorithm chooses the feature and
-split point that maximize a splitting criterion (information gain, decrease of Gini
-impurity or of the mean squared error), and the contribution of each feature to
-these splits measures its importance.
-\begin{enumerate}[label=(\arabic*)]
-  \item In a single tree $T$, the importance of feature $X_j$ is the total impurity
-  decrease of the splits that use it \cite{breiman2017classification},
-  \begin{equation}
-    \text{Imp}(X_j, T) = \sum_{t \in T:\, v(t)=j} \Delta I(t),
-  \end{equation}
-  where $v(t)$ is the splitting variable of node $t$ and $\Delta I(t)$ the impurity
-  decrease (Gini index or entropy for classification, mean squared error for
-  regression).
-  \item Random forests provide two common measures \cite{breiman2001random}: the
-  \emph{mean decrease in impurity}, the average of $\text{Imp}(X_j, T)$ over the
-  trees $T\in\mathcal{T}$ of the forest,
-  \begin{equation}
-    \text{Imp}(X_j) = \frac{1}{|\mathcal{T}|} \sum_{T \in \mathcal{T}} \text{Imp}(X_j, T),
-  \end{equation}
-  and the \emph{permutation importance}, the drop in performance after randomly
-  permuting the values of $X_j$,
-  $\text{Imp}(X_j) = \text{Perf}_{\text{orig}} - \text{Perf}_{\text{perm},j}$,
-  which captures both main effects and interactions.
-  \item Gradient-boosted trees (e.g.\ XGBoost, LightGBM) fit a sequence of shallow
-  trees to the residuals of the previous model \cite{chen2016xgboost} and provide
-  importances based on split frequency or on the improvement brought by each
-  feature.
-  \item The \emph{Boruta} algorithm is an ``all-relevant'' method built on random
-  forests \cite{kursa2010feature}. It creates ``shadow'' features by randomly
-  permuting the original ones and keeps a feature when its importance is
-  significantly higher than that of the best shadow feature, iterating until the
-  status of every feature is decided.
-\end{enumerate}
+\paragraph{Tree-based selection.}
+A tree assigns importance to a variable through its contribution to
+successive splits \cite{breiman2017classification}. Write $w_t$ for the
+training mass at node $t$ as a fraction of the root mass, $I_t$ for
+impurity, and $t_l,t_r$ for the two children. The contribution to
+variable $j$ in tree $T$ is
+\begin{equation}
+ D_j(T)=\sum_{t:v(t)=j}
+ \bigl(w_t I_t-w_{t_l} I_{t_l}-w_{t_r} I_{t_r}\bigr).
+\end{equation}
+Summing over $j$ cancels the internal nodes and leaves the root impurity
+minus the weighted impurity of the leaves. The forest in Chapter~4
+divides each tree's contributions by this total when it is positive and
+averages the resulting shares over trees with splits. An indicator near
+the root can account for much of the reduction because its node contains
+a large fraction of the training sample.
 
-Embedded methods take into account both the relation between features and target
-and the needs of the model, and usually perform well in practice: compared with
-filters they consider interactions, and compared with wrappers they are more
-efficient. Like wrappers, however, the features they select are closely tied to the
-chosen model, which limits the generality of the results.
+This measure depends on the encoding and on the available split points
+\cite{nembrini2018revival}. In particular, two indicators of the same
+clinical field can compete for the same split. Permutation importance
+instead measures the loss of predictive performance when the values
+of a variable are shuffled in evaluation data \cite{breiman2001random}.
+A permutation of a categorical field should move its indicators together
+to preserve valid categories.
+
+Gradient boosting assigns gains to splits as trees are added to the
+current fit \cite{chen2016xgboost}. Boruta compares the importance of
+each variable with that of randomly permuted copies
+\cite{kursa2010feature}. In this study, the selection step uses the
+frequency with which a field enters a penalized logistic model across
+bootstrap samples. The forest importances describe how the fitted
+classifier partitions those records.
 
 \section{Prediction algorithms}
 
@@ -295,15 +287,14 @@ soft-margin case) \cite{burges1998tutorial}; these are the support vectors, whic
 define the decision boundary, and $\mathbf{w} = \sum_i \alpha_i y_i x_i$
 \cite{boser1992training,burges1998tutorial}.
 
-In the dual \eqref{eq:svm_dual} the data enter only through inner products
-$x_i\cdot x_j$, which enables the \emph{kernel trick}
-\cite{boser1992training,cortes1995supportvector}: the data are implicitly mapped by
-a non-linear map $\Phi$ into a high- or infinite-dimensional Hilbert space
-$\mathcal{H}$ where they become (approximately) linearly separable, and only the
-kernel $K(x_i, x_j) = \langle \Phi(x_i), \Phi(x_j) \rangle_{\mathcal{H}}$ needs to be
-evaluated. By Mercer's theorem, any symmetric positive semi-definite function
-satisfying suitable conditions is a valid kernel. Replacing the inner product by
-the kernel gives
+For a positive semidefinite kernel there is a map $\Phi$ satisfying
+$K(x_i,x_j)=\langle\Phi(x_i),\Phi(x_j)\rangle$.
+Using these inner products in \eqref{eq:svm_dual} permits nonlinear
+decision boundaries without constructing the feature vectors
+explicitly \cite{boser1992training,cortes1995supportvector}.
+Two records with identical predictors still map to the same point,
+so a soft margin remains useful when their labels disagree.
+The kernel dual takes the form
 \begin{equation}
 \label{eq:svm_dual_kernel}
 \begin{aligned}
@@ -316,7 +307,9 @@ and the decision function
 \label{eq:svm_decision_kernel}
 f(x) = \operatorname{sign}\Big( \sum_{i=1}^N \alpha_i y_i K(x_i, x) + b \Big),
 \end{equation}
-where $b$ is computed from any support vector with $0 < \alpha_i < C$
+where any support vector with $0<\alpha_i<C$ determines $b$ through
+the margin equality. If all multipliers lie at their bounds, the
+optimality inequalities give an admissible interval for $b$
 \cite{burges1998tutorial}. Common kernels are
 \begin{itemize}
   \item linear: $K(x_i, x_j) = x_i \cdot x_j$;
@@ -331,157 +324,113 @@ where $b$ is computed from any support vector with $0 < \alpha_i < C$
 The dual is a concave maximization problem for a positive semidefinite
 Gram matrix. The sigmoid formula can yield an indefinite matrix, so the
 same global guarantee applies only when that condition holds. Chapter~4
-selects an RBF kernel by cross-validation.
+selects an RBF kernel by cross-validation. For class-balanced fitting,
+the slack penalty for record $i$ is $C_i=C N/(2N_{y_i})$, where
+$N_{y_i}$ is the number of training records in its class.
+The corresponding box constraint becomes $0\le\alpha_i\le C_i$.
+This changes the relative cost of margin violations while retaining
+all training records.
 
 \subsection{Random forests}
 
-A random forest combines trees fitted to bootstrap samples. Random
-subsets of candidate features at each node reduce the tendency of
-different trees to choose the same splits \cite{breiman2001random}.
+A random forest combines trees built from resampled records and random
+subsets of candidate predictors \cite{breiman1996bagging,breiman2001random}.
+The two sources of variation affect different parts of the fit.
+Resampling changes the records available to each tree. The random
+subspace method draws a subset of predictors for a whole tree
+\cite{ho1998random}. The forest here draws candidate columns at
+each node. A field excluded at the root can therefore enter further
+down the same tree.
 
-\paragraph{Tree construction.} Each tree is grown by binary recursive
-partitioning, similar to classification and regression trees
-\cite{breiman2001random,cutler2012random}. Starting from the root, which contains all
-training observations in one bootstrap sample, each node searches for a split
-point that divide the data into two children that are as ``pure'' as possible,
-i.e.\ whose samples mostly belong to one class or have similar target values. The
-procedure is repeated recursively until a stopping rule is met: too few samples in
-the node, a pure node, a maximum depth, or no significant improvement from further
-splitting \cite{cutler2012random}. In the standard algorithm trees are grown to
-maximal depth without pruning to keep their bias low \cite{breiman2001random};
-the regularized forests in Chapter~4 also limit the depth and leaf size.
+\paragraph{Balanced draws.}
+The training set has $n_1=81$ recurrences and $n_0=206$ other records.
+For a training subset of size $n$, write $n_c$ for the number of records
+of class $c$. In the
+\href{https://github.com/scikit-learn/scikit-learn/blob/1.9.0/sklearn/ensemble/_forest.py}{forest implementation}
+used here, each of the $n$ bootstrap draws for tree $k$ selects record
+$i$ with probability
+\begin{equation}
+  \pi_i=\frac{1}{2n_{y_i}},\qquad
+  (B_{1k},\ldots,B_{nk})\sim\operatorname{Multinomial}(n,\pi).
+\end{equation}
+Here $B_{ik}$ counts copies of record $i$. Each class supplies half the
+draws in expectation. The probability of leaving record $i$ out of a
+tree is $(1-\pi_i)^n$. In the full training set this probability is
+about 0.17 for a recurrence and 0.50 for a non-recurrence. Consequently
+the out-of-bag score for a recurrence usually averages fewer trees.
 
-The split is chosen by the largest decrease in an impurity measure. For
-classification the common measures are:
-\begin{enumerate}[label=(\arabic*)]
-  \item the \emph{Gini impurity}, the probability that two samples drawn at random
-  from the node have different labels. For a node $m$ with data $D_m$ and $Q$
-  classes \cite{ayllon-gavilan2024splitting},
-  \begin{equation}
-    G(D_m) = 1 - \sum_{q=1}^{Q} \hat{p}_{q|m}^{\,2},
-  \end{equation}
-  where $\hat{p}_{q|m}$ is the proportion of class $q$ in the node; $G=0$ for a pure
-  node. A split $\theta$ into children $m_l$ and $m_r$ is rated by
-  \begin{equation}
-    \phi_{\text{Gini}}(D_m, \theta) = G(D_m) - \big(\hat{p}_l\, G(D_{m_l}) + \hat{p}_r\, G(D_{m_r})\big),
-  \end{equation}
-  where $\hat{p}_l$, $\hat{p}_r$ are the fractions of samples sent to each child
-  \cite{ayllon-gavilan2024splitting}; the Gini index is the default criterion of
-  many implementations \cite{nembrini2018revival};
-  \item the \emph{information gain}, based on the entropy
-  $H(D_m) = -\sum_{q} \hat{p}_{q|m} \log_2 \hat{p}_{q|m}$, which ranges from $0$
-  (pure node) to $\log_2 Q$ (uniform classes):
-  \begin{equation}
-    IG(D_m, \theta) = H(D_m) - \big(\hat{p}_l\, H(D_{m_l}) + \hat{p}_r\, H(D_{m_r})\big).
-  \end{equation}
-\end{enumerate}
-For regression the usual criterion is the reduction of the mean squared error
-$\frac{1}{|D_m|} \sum_{i \in D_m} (y_i - \bar{y}_m)^2$ (variance reduction)
-\cite{srihith2023forest}.
+\paragraph{Splits and pruning.}
+For a node $t$, let $N_t$ be the sum of the multiplicities $B_{ik}$
+over records at that node and let $p_t$ be their recurrence proportion,
+counting each copy. The binary Gini impurity is $I_t=2p_t(1-p_t)$.
+A split into children with mass fractions $u$ and $1-u$ has gain
+\begin{equation}
+ I_t-uI_{t_l}-(1-u)I_{t_r}
+   =2u(1-u)(p_{t_l}-p_{t_r})^2.
+\end{equation}
+This identity follows by substituting $p_t=up_{t_l}+(1-u)p_{t_r}$.
+It explains why a large difference in recurrence proportions can yield
+a small gain when one child has very little mass. The tree chooses the
+largest gain among admissible splits of the sampled predictors
+\cite{cutler2012random}. Cost-complexity pruning trades the weighted
+impurity of the terminal nodes against the number of leaves,
+\begin{equation}
+  \sum_{t\in\mathcal L(T)}\frac{N_t}{n}I_t
+       +\alpha\,|\mathcal L(T)|.
+\end{equation}
 
-\paragraph{Bootstrap aggregation (bagging).} Each tree is trained on a different
-bootstrap sample and the predictions are aggregated \cite{breiman1996bagging}.
-From a training set $L$ of $N$ samples, the $k$-th tree uses a sample $L^{(k)}$ of
-$N$ draws with replacement; for large $N$ it contains about
-$1 - (1 - 1/N)^N \approx 1 - e^{-1} \approx 63.2\%$ of the distinct original
-samples, and the remaining \emph{out-of-bag} (OOB) samples can be used for
-evaluation and importance estimation. Bagging is particularly effective for
-unstable learners such as unpruned trees \cite{breiman2001random}: averaging or
-voting over models trained on different samples smooths out the fluctuations due to
-the particular noise of each sample, which greatly reduces the variance of the
-ensemble and the risk of overfitting \cite{breiman1996bagging}.
-
-\paragraph{Random feature selection.} On top of bagging, the forest randomizes the
-features considered at each split, in the spirit of Ho's random subspace method
-\cite{ho1998random}: at every node, a subset of $m \ll p$ features is drawn without
-replacement from the $p$ available ones and the best split is searched only among
-them, with $m$ fixed for the whole forest \cite{breiman2001random}. This further
-decorrelates the trees: if every split could use all features, strong predictors
-would dominate the early splits of most trees, which would become similar.
-Restricting the candidates lets locally good features be used, gives each tree its
-own growth path, forces the exploration of different feature combinations, reduces
-the dependence on a few dominant features, and helps to detect features that are
-predictive only in combination \cite{breiman2001random}.
-
-\paragraph{Aggregation.}
-For discrete predictions from $M$ trees, a common decision rule gives
-each tree one vote \cite{breiman2001random}. The implementation in
-Chapter~4 averages the estimated class proportions in the terminal leaves.
-Write $L_k(x)$ for the training indices reaching the same leaf as $x$ in
-tree $k$, and $w_{ik}$ for the class weight times the bootstrap multiplicity
-of observation $i$. The recurrence score is
+\paragraph{Predicted probabilities.}
+Write $L_k(x)$ for the training indices that share a terminal node
+with $x$ in tree $k$. The $M$ trees give the score
 \begin{equation}
  \hat p(x)=\frac{1}{M}\sum_{k=1}^M
- \frac{\sum_{i\in L_k(x)}w_{ik}y_i}{\sum_{i\in L_k(x)}w_{ik}} .
+ \frac{\sum_{i\in L_k(x)} B_{ik}y_i}{\sum_{i\in L_k(x)} B_{ik}}.
 \end{equation}
-A leaf with proportion 0.51 and one with proportion 0.99 make equal
-votes at threshold 0.5 but different contributions to this mean.
-Class weighting also changes the relative influence of the two outcomes
-in a leaf, which makes probability error informative alongside AUC.
+Class balancing enters through the draw probabilities $\pi_i$.
+The multiplicities then determine the leaf proportions. Two leaves
+with proportions 0.51 and 0.99 cast the same vote at a threshold of
+0.5 but contribute differently to the mean. Because the sampling
+distribution gives both classes equal expected mass, Chapter~5
+assesses probability error on the original test distribution alongside
+the ranking measured by AUC.
 
 \subsection{Artificial neural networks}
 
-Artificial neural networks (ANNs) are inspired by the structure of the brain: they
-imitate the way biological neurons communicate by connecting simplified neurons
-(nodes) into a massively parallel system \cite{viera-martin2022artificial}.
+A single hidden layer lets the contribution of one predictor depend on
+the values of others \cite[Chapter~6]{goodfellow2016deep}. For an input
+vector $x\in\mathbb R^d$, the network in Chapter~4 computes
+\begin{equation}
+ h_j(x)=\max\{0,w_j^\top x+b_j\},\qquad
+ z(x)=b_0+\sum_{j=1}^{37}v_j h_j(x),\qquad
+ p(x)=\frac{1}{1+\exp(-z(x))}.
+\end{equation}
+Each hidden unit contributes on one side of the hyperplane
+$w_j^\top x+b_j=0$. Within a region where the active set $A$ stays
+fixed, the logit is affine with slope $\sum_{j\in A}v_j w_j$.
+For example, a change in the response category can switch a unit on
+and thereby alter the contribution of a nodal-stage indicator. With
+affine layers alone the logit would have a single slope vector.
 
-\paragraph{Artificial neuron.} A neuron receives input signals, computes their
-weighted sum, adds a bias that acts as an adjustable threshold, and applies an
-activation function that introduces non-linearity; its output is passed on to the
-next layer \cite{han2018artificial}. For inputs $\mathbf{x} = (x_1,\dots,x_n)$ with
-weights $\mathbf{w} = (w_1,\dots,w_n)$ and bias $b$,
-\begin{equation*}
-  z = \sum_{i=1}^{n} x_i w_i + b = \mathbf{x}\cdot\mathbf{w} + b, \qquad a = \sigma(z).
-\end{equation*}
-In a network with $L$ layers, the weights between layers $l-1$ and $l$ form a matrix
-$\mathbf{W}^{(l)}\in\mathbb{R}^{n_l\times n_{l-1}}$ and the biases a vector
-$\mathbf{b}^{(l)}\in\mathbb{R}^{n_l}$, so that
-\begin{equation*}
-  \mathbf{z}^{(l)} = \mathbf{W}^{(l)} \mathbf{a}^{(l-1)} + \mathbf{b}^{(l)}, \qquad
-  \mathbf{a}^{(l)} = \sigma(\mathbf{z}^{(l)}),
-\end{equation*}
-with $\sigma$ applied elementwise. Training consists in finding the weights and
-biases that minimize a loss function.
+\paragraph{Training criterion.}
+For a binary label $y$, the negative log likelihood is
+$\ell(z,y)=\log(1+\exp z)-yz$. Its derivative with respect to $z$ is
+$p-y$. A stable evaluation uses
+$\max(z,0)-yz+\log(1+\exp(-|z|))$, which keeps the exponential bounded
+even for large scores. For a mini-batch $S$ the objective is
+\begin{equation}
+ \frac{1}{|S|}\sum_{i\in S}\ell(z_i,y_i)
+       +\lambda\lVert W\rVert_F^2 ,
+\end{equation}
+where $W$ contains the hidden weights $w_j^\top$. The penalty adds
+$2\lambda W$ to their gradient. The biases and output weights receive
+only the loss gradient.
 
-\paragraph{Activation functions.} Non-linear activations are what allows networks to
-represent complex patterns: without them, any number of layers collapses to a
-single linear map. Common choices are listed in Table~\ref{tab:activation_functions}
-\cite{mienye2024recurrent}.
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption{Common activation functions.}
-  \label{tab:activation_functions}
-  \begin{tabularx}{\linewidth}{@{}p{5.2em}p{13em}p{7em}X@{}}
-    \toprule
-    Function & Expression & Range & Properties and typical use \\
-    \midrule
-    Sigmoid & $\sigma(x) = \dfrac{1}{1+e^{-x}}$ & $(0, 1)$ & Smooth; saturates, causing vanishing gradients. Output layer for binary classification. \\
-    \addlinespace
-    Tanh & $\tanh(x) = \dfrac{e^x - e^{-x}}{e^x + e^{-x}}$ & $(-1, 1)$ & Zero-centred and smooth; also suffers from vanishing gradients. Hidden layers. \\
-    \addlinespace
-    ReLU & $f(x) = \max(0, x)$ & $[0, +\infty)$ & Cheap; avoids vanishing gradients for positive inputs; neurons can ``die''. Hidden layers. \\
-    \addlinespace
-    Leaky ReLU & $f(x) = x$ if $x \ge 0$, $\alpha x$ otherwise ($\alpha$ small) & $(-\infty, +\infty)$ & Avoids dying neurons with a small negative slope. Hidden layers. \\
-    \addlinespace
-    Softmax & $\sigma(\mathbf{z})_i = \dfrac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}$ & $(0, 1)$, sums to 1 & Turns scores into a probability distribution. Output layer for multi-class problems. \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-\paragraph{Architectures.} The basic architecture is the feed-forward neural network
-(FNN); a multilayer perceptron (MLP) is an FNN with at least one hidden layer and
-non-linear activations. Information flows in one direction, from input to output,
-without cycles; with $a^{(0)} = \mathbf{x}$,
-\begin{equation*}
-  z^{(l)} = W^{(l)}a^{(l-1)} + b^{(l)}, \qquad a^{(l)} = \varphi^{(l)}(z^{(l)}),
-\end{equation*}
-and the output is $y = a^{(L)}$.
-
-For a binary outcome, the output logit $z$ gives a probability
-$p=(1+\exp(-z))^{-1}$. For label $y\in\{0,1\}$ the cross-entropy
-$\log(1+\exp z)-yz$ has derivative $p-y$ with respect to $z$.
-This expression permits direct optimization in logit space and stable loss
-evaluation for large absolute scores. Chapter~4 uses a single hidden layer
-to learn interactions among indicators of clinical categories.
+\paragraph{Dropout and prediction.}
+During fitting, independent masks $D_{ij}\sim\operatorname{Bernoulli}(q)$
+replace $h_j(x_i)$ by $D_{ij}h_j(x_i)/q$ \cite{srivastava2014dropout}.
+The mean hidden activation given $x_i$ is unchanged. Its conditional
+variance is $(1-q)h_j(x_i)^2/q$. At validation and prediction time every
+unit contributes its unmasked activation. This gives the conditional
+mean logit over dropout masks. Applying the sigmoid to that mean generally
+differs from averaging probabilities over masks, since the sigmoid is
+nonlinear. The reported scores use the deterministic forward pass.

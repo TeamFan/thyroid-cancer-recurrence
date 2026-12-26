@@ -43,22 +43,23 @@ selection procedure would require repeating these steps within each outer fold.
 \section{Support vector machine}
 \label{sec:svm_model}
 
-Thanks to its ability to handle high-dimensional data, to capture non-linear patterns
-and to remain robust with small samples, the SVM is a popular supervised method in
-biomedical prediction \cite{cortes1995supportvector,borzooei2024machine}. It follows the
-principle of structural risk minimization, building the maximum-margin separating
-hyperplane and using kernels to handle non-linearly separable data. All SVMs use
-standardized age and one-hot encoded categorical variables, balanced class weights,
-and Platt scaling to output probabilities.
+The two feature sets give different inputs to the SVM. Both use
+one-hot indicators for categorical variables. Only the full model
+includes standardized age. Each fit assigns the two classes equal
+total penalty weight as described in Chapter~2. Kernel selection uses
+the signed decision score to rank validation records. For threshold
+selection and test evaluation, Platt scaling fits a sigmoid to decision
+scores obtained by internal cross-validation \cite{platt1999probabilistic}.
+The resulting probability determines the predicted class at each
+threshold.
 
 \subsection{Kernel and hyperparameter selection}
 \label{subsec:svm_kernel_selection}
 
-The kernel determines how the data are mapped into the feature space and therefore
-whether the model can learn the structure of the data. We compared the four usual
-kernels (linear, polynomial, RBF and sigmoid) with default hyper-parameters, on the
-full and on the selected feature sets, by 5-fold cross-validated AUC on the training
-set (Table~\ref{tab:svm_kernels} and Figure~\ref{fig:svm_kernels}).
+For each feature set I compare linear, polynomial, RBF and sigmoid
+kernels at their default parameter settings. Each comparison uses the
+same five stratified training folds (Table~\ref{tab:svm_kernels} and
+Figure~\ref{fig:svm_kernels}).
 
 \begin{table}[H]
   \centering
@@ -95,7 +96,6 @@ set (Table~\ref{tab:svm_kernels} and Figure~\ref{fig:svm_kernels}).
   differences alone provide little evidence about the shape of the
   underlying decision boundary.
 \end{enumerate}
-The two best kernels on the selected features, RBF and sigmoid, are tuned next.
 
 \paragraph{Grid search.}
 \label{subsec:svm_param_tuning}
@@ -158,9 +158,6 @@ Table~\ref{tab:svm_report} gives the per-class results on the test set.
   \end{tabular}
 \end{table}
 
-The model identifies almost all patients without recurrence (recall 0.99, precision
-0.97) and detects recurrence well (precision 0.96, recall 0.93, F1 0.94).
-
 \paragraph{Confusion matrix and ROC curve.} At the threshold 0.5, among the 96 test
 patients the model correctly classifies 68 patients without and 25 patients with
 recurrence; one patient without recurrence is predicted to recur and two recurrences
@@ -209,14 +206,16 @@ analysed with the random forest.
 \subsection{Forest specification and feature importance}
 \label{subsec:rf_strategy_baseline}
 
-The forest uses two sources of randomness \cite{breiman2001random}. Each tree is trained on a bootstrap
-sample, and each split considers only a random subset of the features, which
-decorrelates the trees and reduces the variance of the ensemble. Given the small
-sample, we use a deliberately conservative, strongly regularized configuration:
-50 trees of maximal depth 3, at least 15 samples to split a node and 10 samples per
-leaf, cost-complexity pruning ($\alpha = 0.02$), $\sqrt{p}$ features per split and
-balanced class weights. The out-of-bag samples give an internal estimate of
-performance. Categorical variables are one-hot encoded and age is used unscaled.
+Both forests use 50 trees and the balanced bootstrap scheme in Chapter~2.
+One-hot encoding gives 55 columns for the full model, including unscaled
+age, and 31 for the selected model. The nominal number of candidate
+columns per split is $\lfloor\sqrt p\rfloor$, giving seven and five,
+respectively. The depth limit is three. A node must contain at least
+15 distinct training records to be considered for splitting, and each
+child must retain at least ten. The latter condition in practice
+requires at least 20 records in the parent. The pruning parameter is
+$\alpha=0.02$. For each training record, the out-of-bag prediction
+averages only trees that omitted it.
 
 \paragraph{Impurity reduction.}
 \label{subsec:rf_feature_importance}
@@ -334,10 +333,8 @@ cross-validation and test AUCs favour the larger set, while the
 out-of-bag accuracy favours the smaller one. The full forest gains
 0.0024 in test AUC, equivalent to 4.5 additional concordance credits
 among 1,863 pairs. A paired comparison in Section~\ref{sec:paired}
-quantifies the uncertainty in that difference. Neither the similarity
-of training and test accuracy nor the observed gain identifies the
-effect of pruning, which would require varying the pruning criterion
-while keeping the predictors and samples fixed.
+quantifies the uncertainty in that difference. To isolate the effect of pruning, one would vary $\alpha$ while keeping
+the predictors and bootstrap samples fixed.
 
 \section{Artificial neural network}
 \label{sec:ann_model}
@@ -345,33 +342,30 @@ while keeping the predictors and samples fixed.
 \subsection{Network architecture and fitting}
 \label{subsec:ann_structure}
 
-The network has one hidden layer with 37 ReLU units. During training,
-dropout independently suppresses each hidden activation with probability
-0.5. The loss includes a penalty of $10^{-3}\lVert W\rVert_F^2$ on the
-hidden weight matrix $W$. The sigmoid of the output logit gives the
-estimated probability of recurrence. The input dimension is 55 for the full feature set and
-31 for the selected set. Only the full set includes standardized age. The network is
-implemented in PyTorch with all random seeds fixed.
+The full network takes 55 inputs including standardized age. The
+selected network takes 31 indicator variables. Each maps its inputs
+to 37 rectified linear units and one output logit. Dropout retains
+each hidden activation with probability $0.5$ during training. The
+penalty on the hidden weights is $10^{-3}\lVert W\rVert_F^2$.
+The fitted score is the sigmoid of the output logit with dropout
+switched off.
 
 \paragraph{Training.}
 \label{subsec:ann_training}
+For each fit, the encoder and scaler use the available training
+records. A stratified split then reserves 20\% of the transformed
+records for validation. Adam \cite{kingma2015adam} updates the weights
+in batches of 16, starting at a learning rate of $10^{-3}$. After
+each epoch, the validation criterion combines mean binary cross-entropy
+with the same penalty as the training objective. The learning rate
+falls by a factor of five after six epochs without a relative
+improvement greater than $10^{-4}$, with a floor of $10^{-4}$.
 
-Adam starts with a learning rate of $10^{-3}$. The loss is the binary cross-entropy plus the L2 penalty.
-Training uses mini-batches of 16 samples and at most 50 epochs; a stratified 20\% of
-the data used for training is held out as a validation set, and two mechanisms
-control training:
-\begin{itemize}
-  \item \textbf{early stopping}: training stops when the validation loss has not
-  improved for 10 consecutive epochs, and the weights with the lowest validation
-  loss are restored;
-  \item \textbf{learning-rate decay}: after more than five epochs without a qualifying
-  improvement, the learning rate is multiplied by 0.2, down to a minimum of $10^{-4}$.
-\end{itemize}
-
-\paragraph{Training process.} Figure~\ref{fig:ann_history} shows the loss and
-accuracy during training. Both networks converge smoothly; the network on all
-features is stopped early after 39 epochs, the network on the selected features
-after 49 epochs.
+Training ends at 50 epochs or after ten successive epochs without
+an absolute improvement greater than $10^{-6}$. The fit restores
+the weights saved at the last qualifying improvement.
+Figure~\ref{fig:ann_history} shows the two training histories.
+The full model stopped at epoch 39 and the selected model at epoch 49.
 
 \begin{figure}[H]
   \centering
