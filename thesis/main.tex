@@ -51,12 +51,9 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-The incidence of thyroid cancer keeps rising worldwide, postoperative recurrence
-seriously affects patients' quality of life, and the clinical tools currently used
-to estimate recurrence risk have intrinsic limitations for precise,
-individualized assessment. This thesis studies the key factors associated with
-the recurrence of differentiated thyroid cancer and builds machine-learning models
-that predict it.
+What information does a multivariable model add to a patient's recorded
+response to treatment? This thesis studies that question for differentiated
+thyroid cancer by comparing recurrence scores on the same held-out records.
 
 Using a public dataset of 383 patients, exploratory data analysis and univariate
 tests were carried out on demographic, clinicopathological and treatment-related
@@ -70,8 +67,7 @@ models were then built on the full set of 16 variables and on the selected subse
 tuned by cross-validation and evaluated on a held-out test set of 96 patients,
 with decision thresholds chosen on out-of-fold training predictions.
 
-All models achieved excellent discrimination, with test AUC between 0.978 and
-0.994. The random forest on all variables had the highest AUC (0.9936), the
+The SVM, forests and neural networks had test AUCs from 0.978 to 0.994. The random forest on all variables had the highest AUC (0.9936), the
 support vector machine and the neural network on all variables reached an accuracy
 of 0.9688 and an F1 score of 0.9434 at the default threshold, and the neural
 network on the selected variables reached an F1 score of 0.9455 at its
@@ -79,15 +75,20 @@ training-selected threshold. A reference score based on the training recurrence 
 response category achieved an AUC of 0.9871. The paired difference for the
 full forest relative to this score was 0.0064 (95\% bootstrap interval
 $[-0.0078,0.0236]$). The SVM had the lowest Brier score (0.0243).
-The prominence of treatment response makes the timing of its measurement
-central to interpreting these results. The records support retrospective
+For ridge logistic regression, omitting treatment response reduced AUC
+from 0.9909 to 0.9348. For the two logistic models the paired difference was 0.0561
+(95\% interval $[0.0097,0.1176]$). The records support retrospective
 classification, while prospective prediction requires a defined assessment
 date and follow-up horizon.
 
 \vspace{1em}
 \noindent\textbf{Keywords:} thyroid cancer; recurrence prediction; machine learning; feature selection
 
+\begingroup
+\setcounter{tocdepth}{1}
+\setstretch{1.16}
 \tableofcontents
+\endgroup
 
 \clearpage
 \pagenumbering{arabic}
@@ -98,13 +99,22 @@ date and follow-up horizon.
 \input{chapters/04_models}
 \input{chapters/05_results}
 
+\begingroup
+\setstretch{1.065}
 \chapter*{Acknowledgements}
 \addcontentsline{toc}{chapter}{Acknowledgements}
 \input{chapters/acknowledgements}
 
+\par\clearpage
+\endgroup
+\begingroup
+\setstretch{1.12}
+\setlength{\bibsep}{5pt}
 \bibliographystyle{unsrtnat}
 \bibliography{references}
 
+\clearpage
+\endgroup
 \appendix
 \input{chapters/appendix_code}
 

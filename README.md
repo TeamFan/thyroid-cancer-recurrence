@@ -13,7 +13,7 @@ variables; Borzooei et al., UCI Machine Learning Repository).
 |---|---|
 | [`thesis/`](thesis) | Thesis in English (`main.tex`, `chapters/`, `references.bib`) and compiled `main.pdf` |
 | [`src/`](src) | Analysis pipeline |
-| [`results/`](results) | Generated results (JSON), tables (CSV) and figures used by the thesis |
+| [`results/`](results) | Model results (JSON), tables (CSV) and figures used by the thesis |
 | [`data/`](data) | `Thyroid_Diff.csv` (UCI dataset, CC BY 4.0) |
 
 ## Pipeline
@@ -33,6 +33,7 @@ cd thesis && latexmk -pdf main.tex   # or: tectonic main.tex
 | `random_forest.py` | Strongly regularized forest on all and on the selected features |
 | `ann.py` | One-hidden-layer network (PyTorch): 37 ReLU units, dropout 0.5, L2, Adam, early stopping |
 | `compare_models.py` | Test-set comparison table and ROC curves |
+| `ablation.py` | Ridge logistic models with and without treatment response, tuned by validation log loss |
 | `paired.py` | Response benchmark, paired AUC contrasts, Brier scores and profile overlap |
 
 **Protocol.** Stratified 75/25 split (287 / 96 patients); every choice — selected
@@ -61,6 +62,9 @@ The training recurrence rate within each treatment-response category gives
 a reference AUC of 0.9871. The full forest gains 0.0064 in AUC (paired
 95% bootstrap interval −0.0078 to 0.0236). The seven-variable SVM has the
 lowest Brier score (0.0243). Seven test records match a training profile
-on all 16 predictors. Excluding them changes each AUC by less than 0.002.
+on all 16 predictors. Excluding them changes each of the five AUCs by less than 0.002.
+
+Matched ridge logistic models give an AUC of 0.9348 without response and
+0.9909 with it (difference 0.0561, paired 95% interval 0.0097 to 0.1176).
 The timing of response assessment limits interpretation to retrospective
 classification in this cohort.

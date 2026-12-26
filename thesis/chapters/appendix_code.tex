@@ -23,6 +23,7 @@ python src/run_all.py
   \texttt{ann.py} & Section~\ref{sec:ann_model} \\
   \texttt{compare\_models.py} & Table~\ref{tab:model_comparison}, Figure~\ref{fig:roc_comparison} \\
   \texttt{paired.py} & paired contrasts and profile overlap in Table~\ref{tab:increment} \\
+  \texttt{ablation.py} & paired logistic fits in Section~\ref{sec:ablation} \\
   \texttt{common.py}, \texttt{evaluation.py} & data handling, split, metrics and the protocol of Section~\ref{sec:protocol} \\
   \bottomrule
 \end{tabular}
@@ -30,3 +31,17 @@ python src/run_all.py
 
 The numerical results (JSON) and tables (CSV) are written to \texttt{results/}, and
 the figures to \texttt{results/figures/}, from which this document reads them.
+
+The split uses seed 42 and stratification on recurrence. The 96 held-out
+rows retain their split order in each vector of fitted probabilities.
+Before calculating paired contrasts, \texttt{paired.py} reconstructs the
+two confusion matrices and the AUC for each classifier. A mismatch stops
+the calculation.
+
+For each positive score $s_i^+$ and negative score $s_j^-$ define
+$K_{ij}=\mathbf{1}\{s_i^+>s_j^-\}+\tfrac12\mathbf{1}\{s_i^+=s_j^-\}$.
+The mean of the $27\times69$ entries is the empirical AUC. If $u$ and $v$
+are the relative frequencies of positive and negative rows in one
+stratified bootstrap sample, its AUC is $u^\top K v$. Applying the same
+$u,v$ to each score matrix preserves the correlation between scores
+assigned to the same patient.

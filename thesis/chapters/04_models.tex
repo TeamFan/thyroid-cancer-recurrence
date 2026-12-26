@@ -33,8 +33,7 @@ selection procedure would require repeating these steps within each outer fold.
   training patient by 5-fold cross-validation, and choose the threshold in
   $\{0.10, 0.15, \dots, 0.90\}$ that maximizes the F1 score of these OOF predictions
   (ties are broken toward 0.5). The test set is then evaluated at both 0.5 and the
-  selected threshold. Choosing the threshold on the test set itself would make the
-  reported results optimistic.
+  selected threshold.
   \item \textbf{Metrics.} We report accuracy, AUC, the F1 score, precision, recall
   (sensitivity) and specificity, the confusion matrix and the ROC curve. Because the
   test set contains only 96 patients (one misclassification changes the accuracy by
@@ -53,7 +52,7 @@ hyperplane and using kernels to handle non-linearly separable data. All SVMs use
 standardized age and one-hot encoded categorical variables, balanced class weights,
 and Platt scaling to output probabilities.
 
-\subsection{Choice of the kernel}
+\subsection{Kernel and hyperparameter selection}
 \label{subsec:svm_kernel_selection}
 
 The kernel determines how the data are mapped into the feature space and therefore
@@ -100,7 +99,7 @@ set (Table~\ref{tab:svm_kernels} and Figure~\ref{fig:svm_kernels}).
 \end{enumerate}
 The two best kernels on the selected features, RBF and sigmoid, are tuned next.
 
-\subsection{Hyper-parameter tuning}
+\paragraph{Grid search.}
 \label{subsec:svm_param_tuning}
 
 The regularization parameter $C$ and the kernel parameters (the width $\gamma$, and
@@ -141,7 +140,7 @@ RBF kernel with $C=1$, $\gamma=0.1$ on the seven selected features.
 0.9686, an AUC of 0.9957 and an F1 score of 0.9448; on the test set, an accuracy of
 0.9688 (95\% CI 0.927--1.000), an AUC of 0.9783 (0.931--1.000) and an F1 score of
 0.9434 (0.864--1.000). Accuracy and F1 are essentially identical on both sets and
-the AUC decreases by 0.017, so the model does not overfit noticeably.
+the AUC decreases by 0.017. The interval for test AUC is wider than this gap.
 Table~\ref{tab:svm_report} gives the per-class results on the test set.
 
 \begin{table}[H]
@@ -209,15 +208,10 @@ analysed with the random forest.
 \section{Random forest}
 \label{sec:rf_model}
 
-Random forests combine many decision trees, which gives high accuracy, robustness to
-overfitting and no need for feature scaling \cite{breiman2001random}. They also
-provide an intrinsic measure of feature importance, which complements the
-non-linear SVM.
-
-\subsection{Ensemble configuration}
+\subsection{Forest specification and feature importance}
 \label{subsec:rf_strategy_baseline}
 
-The forest relies on two sources of randomness: each tree is trained on a bootstrap
+The forest uses two sources of randomness \cite{breiman2001random}. Each tree is trained on a bootstrap
 sample, and each split considers only a random subset of the features, which
 decorrelates the trees and reduces the variance of the ensemble. Given the small
 sample, we use a deliberately conservative, strongly regularized configuration:
@@ -226,7 +220,7 @@ leaf, cost-complexity pruning ($\alpha = 0.02$), $\sqrt{p}$ features per split a
 balanced class weights. The out-of-bag samples give an internal estimate of
 performance. Categorical variables are one-hot encoded and age is used unscaled.
 
-\subsection{Feature importance}
+\paragraph{Impurity reduction.}
 \label{subsec:rf_feature_importance}
 
 Figure~\ref{fig:rf_importance} shows the ten most important one-hot features of a
@@ -236,9 +230,9 @@ incomplete response (0.218) to initial treatment, followed by a low ATA risk (0.
 N0 stage (0.072), no adenopathy (0.062), multifocality (0.057), N1b stage (0.057),
 intermediate ATA risk, T2 stage and clinical stage I. Summed over the levels of each
 variable, treatment response accounts for 46\% of the total importance, followed by
-ATA risk (14\%), N stage (13\%), adenopathy (8\%) and focality (7\%), in agreement
-with clinical knowledge that the response to initial therapy is the key indicator of
-later recurrence.
+ATA risk (14\%), N stage (13\%), adenopathy (8\%) and focality (7\%). Correlated
+variables can substitute for one another at a split, so these shares describe
+how this forest partitions the training sample.
 
 \begin{figure}[H]
   \centering
@@ -352,30 +346,21 @@ training-selected threshold is the default 0.5.
 \section{Artificial neural network}
 \label{sec:ann_model}
 
-Neural networks, in particular multilayer perceptrons, are attractive for biomedical
-data because of their capacity to model non-linear relations and to learn feature
-representations from data; with non-linear activations they can approximate any
-continuous function.
-
-\subsection{Architecture}
+\subsection{Network architecture and fitting}
 \label{subsec:ann_structure}
 
-Given the size of the dataset we use a compact feed-forward network with one hidden
-layer of 37 neurons with ReLU activation. To improve generalization, the hidden
-layer is followed by dropout with probability 0.5, which randomly sets half of the
-hidden outputs to zero during training and forces the network to learn robust
-representations, and its weights carry an L2 penalty with coefficient $10^{-3}$. The
-output layer has a single neuron with sigmoid activation, whose output is the
-probability of recurrence. The input dimension is 55 for the full feature set and
-31 for the selected set (one-hot indicators and standardized age). The network is
+The network has one hidden layer with 37 ReLU units. During training,
+dropout independently suppresses each hidden activation with probability
+0.5. The loss includes a penalty of $10^{-3}\lVert W\rVert_F^2$ on the
+hidden weight matrix $W$. The sigmoid of the output logit gives the
+estimated probability of recurrence. The input dimension is 55 for the full feature set and
+31 for the selected set. Only the full set includes standardized age. The network is
 implemented in PyTorch with all random seeds fixed.
 
-\subsection{Training}
+\paragraph{Training.}
 \label{subsec:ann_training}
 
-The network is trained with the Adam optimizer, which combines momentum and
-adaptive learning rates and usually converges quickly and stably, with an initial
-learning rate of $10^{-3}$. The loss is the binary cross-entropy plus the L2 penalty.
+Adam starts with a learning rate of $10^{-3}$. The loss is the binary cross-entropy plus the L2 penalty.
 Training uses mini-batches of 16 samples and at most 50 epochs; a stratified 20\% of
 the data used for training is held out as a validation set, and two mechanisms
 control training:
@@ -383,12 +368,9 @@ control training:
   \item \textbf{early stopping}: training stops when the validation loss has not
   improved for 10 consecutive epochs, and the weights with the lowest validation
   loss are restored;
-  \item \textbf{learning-rate decay}: when the validation loss has not improved for
-  5 epochs, the learning rate is multiplied by 0.2, down to a minimum of $10^{-4}$.
+  \item \textbf{learning-rate decay}: after more than five epochs without a qualifying
+  improvement, the learning rate is multiplied by 0.2, down to a minimum of $10^{-4}$.
 \end{itemize}
-
-\subsection{Evaluation}
-\label{subsec:ann_evaluation}
 
 \paragraph{Training process.} Figure~\ref{fig:ann_history} shows the loss and
 accuracy during training. Both networks converge smoothly; the network on all
@@ -401,6 +383,9 @@ after 49 epochs.
   \caption{Training history of the neural networks (training and validation loss and accuracy).}
   \label{fig:ann_history}
 \end{figure}
+
+\subsection{Evaluation}
+\label{subsec:ann_evaluation}
 
 \paragraph{Performance.} Table~\ref{tab:ann_performance} summarizes both networks.
 

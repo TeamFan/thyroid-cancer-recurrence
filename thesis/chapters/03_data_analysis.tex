@@ -73,7 +73,8 @@ The ages of men and women differ: neither group is normally distributed
 differ (Levene $p = 0.009$), so a Mann--Whitney U test was used. It shows that men
 are older than women (mean 46.8 versus 39.5 years, $p = 1.33\times10^{-3}$).
 
-\subsection{Missing values and duplicates}
+\subsection{Record quality and preprocessing}
+\label{sec:data_preprocessing}
 
 None of the 17 variables has missing values, which is uncommon for clinical data;
 all records can therefore be used directly, without imputation. The dataset contains
@@ -81,9 +82,6 @@ all records can therefore be used directly, without imputation. The dataset cont
 categorical, distinct patients can share identical records, so the duplicates were
 kept, but their possible presence in both the training and the test set is noted
 among the limitations (Section~\ref{sec:limitations}).
-
-\subsection{Preprocessing}
-\label{sec:data_preprocessing}
 
 \paragraph{Encoding.} Most learning algorithms require numerical inputs. For the
 prediction models of Chapter~\ref{chap:models}, every categorical variable is
@@ -229,10 +227,10 @@ incomplete response (Figure~\ref{fig:recurrence_by_clinical}). Age is also
 associated with recurrence (point-biserial correlation $r = 0.26$,
 $p = 2.8\times10^{-7}$).
 
-\subsection{Interaction between smoking and sex}
+\paragraph{Interaction between smoking and sex.}
 
-The analysis above suggests that smoking and sex might interact, since both are
-associated with recurrence and men smoke much more often than women. We fitted the
+The prevalence of smoking differs by sex. To assess whether the association
+between smoking and recurrence also varies by sex, we fitted the
 logistic model
 \begin{equation}
   \operatorname{logit} P(\text{recurrence}) = \beta_0 + \beta_1\,\text{male} + \beta_2\,\text{smoking} + \beta_3\,\text{male}\times\text{smoking}
@@ -256,11 +254,10 @@ and tested $H_0\colon \beta_3 = 0$ (Table~\ref{tab:interaction}).
   \end{tabular}
 \end{table}
 
-With $p = 0.138 > 0.05$, $H_0$ cannot be rejected: the interaction is not
-significant, i.e.\ there is no evidence that the joint effect of being male and
-smoking differs from the combination of the two separate effects. Most factors are
-thus individually associated with recurrence, and multivariable models are needed
-to study their joint effect.
+The ratio of the smoking odds ratios in men and women is
+$\exp(-1.296)=0.27$. Its approximate 95\% Wald interval
+$\exp(-1.296\pm1.96\times0.874)=[0.05,1.52]$ spans one. The data leave
+substantial uncertainty about the interaction on the log-odds scale.
 
 \subsection{Associations between predictors and multicollinearity}
 \label{subsec:multicollinearity}
@@ -308,9 +305,9 @@ no collinearity; $1<\mathrm{VIF}<5$, moderate and usually acceptable;
 $5\le\mathrm{VIF}<10$, high; $\mathrm{VIF}\ge10$, severe.
 
 A categorical variable with $k$ levels enters a model as $k-1$ indicator columns,
-for which the ordinary VIF is not defined. We therefore use the generalized VIF of
-Fox and Monette, $\mathrm{GVIF}_j = \det R_{jj}\,\det R_{-j,-j}/\det R$, where $R$ is
-the correlation matrix of all indicator columns and $R_{jj}$, $R_{-j,-j}$ its blocks
+each with its own VIF. To summarize the whole block we use the
+generalized VIF of Fox and Monette, $\mathrm{GVIF}_j = \det R_{jj}\,\det R_{-j,-j}/\det R$, where $R$ is
+the correlation matrix of the design columns including age and $R_{jj}$, $R_{-j,-j}$ its blocks
 for variable $j$ and for the others. Since $\mathrm{GVIF}$ grows with the number of
 columns, variables are compared through $\mathrm{GVIF}^{1/(2\,\mathrm{df})}$, whose
 square is directly comparable to an ordinary VIF (Table~\ref{tab:gvif}).
@@ -365,14 +362,13 @@ $p_i = \sigma(\beta_0 + \mathbf{x}_i^\top\boldsymbol{\beta})$ the predicted
 probability. With many or redundant predictors the estimates become unstable; adding
 an L1 penalty performs selection by setting coefficients exactly to zero:
 \begin{equation}
-  \min_{\beta_0, \boldsymbol{\beta}}\ \underbrace{\sum_{i=1}^{N}-\big[y_i \log p_i + (1-y_i)\log(1-p_i)\big]}_{\text{negative log-likelihood}} + \underbrace{\frac{1}{C}\sum_{j=1}^{p}|\beta_j|}_{\text{L1 penalty}}.
+  \min_{\beta_0, \boldsymbol{\beta}}\ \underbrace{\sum_{i=1}^{N}-\big[y_i \log p_i + (1-y_i)\log(1-p_i)\big]}_{\text{negative log-likelihood}} + \underbrace{\frac{1}{C}\sum_{j=0}^{p}|\beta_j|}_{\text{L1 penalty}}.
   \label{eq:logreg_l1}
 \end{equation}
-In the parametrization of \texttt{scikit-learn}, $C$ is the inverse regularization
-strength: a large $C$ keeps more features, a small $C$ forces more coefficients to
-zero. $C$ is chosen by \texttt{LogisticRegressionCV} with stratified 5-fold
-cross-validation over ten values on a logarithmic grid, maximizing the AUC, with the
-\texttt{liblinear} solver.
+The implementation uses \texttt{liblinear} with a unit constant feature,
+so the penalty also includes $\beta_0$. Within each resample, five-fold
+stratified cross-validation maximizes AUC over ten logarithmically spaced
+values of $C$. Smaller $C$ means stronger regularization.
 
 The design matrix contains the one-hot indicators of the categorical variables and
 standardized age, and every column is standardized, because the L1 penalty is not
@@ -395,7 +391,7 @@ variable,
   \hat{\pi}_j = \frac{1}{B} \sum_{b=1}^{B} \mathbb{I}\big(j \in S^{*b}\big).
   \label{eq:bootstrap_freq}
 \end{equation}
-A variable that is selected in most resamples is a robust predictor; we keep the
+We retain the
 variables with $\hat{\pi}_j > \tau = 0.7$ (Algorithm~\ref{alg:feature_selection}).
 We use $B = 1000$, which gives a Monte-Carlo standard error of at most $0.016$ for
 every $\hat\pi_j$.

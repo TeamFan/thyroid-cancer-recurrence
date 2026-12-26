@@ -2,52 +2,34 @@
 
 \section{Background and motivation}
 
-In recent years the incidence of thyroid cancer has risen markedly worldwide.
-Epidemiological data show that the annual number of new cases grew from 123{,}000
-in 2000 to 586{,}000 in 2020; in China, the number of new cases increased from
-221{,}000 in 2020 to 466{,}100 in 2022, more than doubling in two years
-\cite{chenyiqi2024GaoFaBingLuDiSiWangLuJiaZhuangXianAiGuoDuZhenLiaoLiaoMaXinWenKeXueWang}.
+Recurrence after treatment for differentiated thyroid cancer can occur
+years after the initial assessment \cite{cirocchi2011recurrent}. A risk
+estimate at surgery and one made during follow-up therefore answer
+different questions. At surgery, pathology and nodal involvement
+inform an initial risk category. At a later visit, a clinician can also
+use the patient's response to treatment \cite{tuttle2010estimating}.
+The assessment date determines which of these variables belongs in a model
+and which events count as future recurrences.
 
-Although the overall prognosis of thyroid cancer is good, 5\% to 20\% of patients
-experience a recurrence after initial treatment \cite{cirocchi2011recurrent},
-which is a major challenge for clinical management. Recurrence of thyroid cancer
-has two characteristic features. First, it can occur over a long period: most
-recurrences appear within five years of the initial treatment, but some patients
-relapse twenty years later \cite{cirocchi2011recurrent}. Second, its consequences
-are heavy: patients usually need further interventions such as reoperation or
-radioactive iodine therapy, which add physical burden and significantly affect
-their quality of life and psychological well-being
-\cite{sunmengyuan2021JiaZhuangXianRuTouZhuangAiShuHouFuFaXiangGuanYinSuDeZhenShiShiJieYanJiu}.
+The public cohort studied here contains both initial findings and
+a treatment-response category. A classifier can use all these fields to
+distinguish records with and without recurrence. An especially strong
+association between response and recurrence presents an interpretive
+problem. A high area under the receiver operating characteristic curve
+(AUC) could reflect information already present in that one field.
+A useful comparison therefore needs to hold the test patients fixed
+and vary the information available to the classifier.
 
-In current clinical practice, recurrence risk is mainly assessed with risk
-stratification systems such as the one of the American Thyroid Association (ATA)
-\cite{tuttle2010estimating}, which assign patients to low, intermediate or high
-risk according to clinicopathological characteristics. These traditional methods
-have limited precision and limited individualization, and they cannot fully
-capture the interactions between the many factors that influence recurrence
-\cite{thomas2024predicting}.
-
-With the spread of mathematical modelling in medicine, statistical and
-machine-learning algorithms offer new ways to predict recurrence accurately.
-Machine-learning models can handle high-dimensional data and capture complex
-relationships between variables, and they have shown greater potential than
-traditional methods for predicting cancer recurrence \cite{clark2024predictive}.
-Algorithms such as random forests and support vector machines have performed well
-in studies of thyroid cancer recurrence \cite{clark2024predictive,firatatay2024hybrid}.
-
-Accurate and reliable recurrence prediction models have important clinical value.
-They help physicians tailor follow-up strategies to each patient's risk and
-allocate medical resources efficiently \cite{thomas2024predicting}; individualized
-risk assessment can also support treatment decisions, enabling more efficient,
-patient-centred post-treatment management and improving long-term prognosis and
-quality of life.
-
-The main purpose of this study is to explore the use of mathematical modelling, in
-particular machine learning, for predicting the recurrence risk of thyroid cancer
-and to develop risk prediction models. Using a public thyroid cancer dataset, we
-evaluate support vector machines, random forests and artificial neural networks
-for recurrence prediction, tune and compare them, and aim to provide decision
-support for the precise management of thyroid cancer patients.
+This study makes two comparisons. First, it asks how accurately
+a response-specific recurrence proportion ranks records relative to
+a support vector machine, a random forest and a neural network.
+Second, it measures the contribution of response by fitting the same
+logistic model with and without that field. The two comparisons separate
+the information in the input from the flexibility of the fitted function.
+For each score, ranking and probability error are evaluated separately.
+A third question concerns decisions. When the threshold is chosen on
+training data, how many held-out recurrences does the resulting rule
+miss, and how many false alarms does it produce?
 
 \section{Related work}
 
@@ -146,31 +128,9 @@ to compare. Finally, although more and more studies include molecular markers an
 radiomic features, the acquisition and processing of such high-dimensional data are
 not yet standardized.
 
-\section{Organization of the thesis}
-\label{sec:thesis_structure}
-
-This study applies mathematical modelling, in particular machine learning, to
-predict the recurrence risk of thyroid cancer, covering data preparation, model
-building, optimization and evaluation. The thesis is organized as follows.
-
-\begin{description}
-  \item[Chapter 1] presents the background, the clinical need and the scientific
-  significance of the topic, reviews research on risk factors, traditional
-  prediction models and machine-learning approaches, and outlines the thesis.
-  \item[Chapter 2] provides the theoretical background: filter, wrapper and
-  embedded feature selection methods, and the principles of the three prediction
-  algorithms used in this work (support vector machines, random forests and
-  artificial neural networks).
-  \item[Chapter 3] describes the dataset and its preprocessing and analyses the
-  clinical factors associated with recurrence: univariate tests, an interaction
-  analysis, associations and multicollinearity between predictors, and a
-  bootstrap-stabilized L1-regularized logistic regression for robust feature
-  selection.
-  \item[Chapter 4] builds, tunes and evaluates the three prediction models on the
-  full and on the selected feature sets: kernel comparison and hyper-parameter
-  tuning for the SVM, the ensemble configuration and feature importances of the
-  random forest, and the architecture and training of the neural network.
-  \item[Chapter 5] synthesizes the results: the key clinical factors identified by
-  the different methods, a comparison of the three models on the independent test
-  set, a comparison with existing studies, and the limitations of the work.
-\end{description}
+These differences in cohort definition motivate a within-cohort analysis.
+Chapter~2 introduces the selection and classification methods. Chapter~3
+describes the records, their associations and the training-set selection
+procedure. Chapter~4 fixes a common evaluation protocol and examines the
+errors of each classifier. Chapter~5 compares scores on the same records
+and relates the differences to the timing of the clinical observations.

@@ -240,13 +240,10 @@ machines, random forests and artificial neural networks.
 
 \subsection{Support vector machines}
 
-The support vector machine (SVM) is a powerful and widely used supervised model
-rooted in statistical learning theory, in particular the Vapnik--Chervonenkis
-dimension and the principle of structural risk minimization
-\cite{boser1992training,cortes1995supportvector,vapnik1999nature}. It looks for the
-optimal decision boundary (hyperplane) that separates the classes, classifying the
-training samples correctly while keeping the largest possible distance (margin) to
-the closest samples, the support vectors \cite{boser1992training,burges1998tutorial}.
+The support vector machine (SVM) relates the complexity of a linear
+decision rule to its margin \cite{boser1992training,cortes1995supportvector,vapnik1999nature}.
+The two cases below differ in how they treat training observations inside
+the margin.
 
 For a linearly separable dataset $\{(x_i, y_i)\}_{i=1}^N$ with $x_i\in\mathbb{R}^d$
 and $y_i\in\{\pm1\}$, the SVM seeks a hyperplane
@@ -260,7 +257,7 @@ This is equivalent to the convex quadratic program
 \end{aligned}
 \end{equation}
 where minimizing $\|\mathbf{w}\|^2$ maximizes the margin $2/\|\mathbf{w}\|$ and the
-constraints ensure that every sample is correctly classified outside the margin
+constraints ensure that every sample is correctly classified on or beyond a margin boundary
 \cite{burges1998tutorial}.
 
 Real data are rarely linearly separable. Cortes and Vapnik introduced the
@@ -321,26 +318,23 @@ where $b$ is computed from any support vector with $0 < \alpha_i < C$
 \begin{itemize}
   \item linear: $K(x_i, x_j) = x_i \cdot x_j$;
   \item polynomial: $K(x_i, x_j) = (\gamma\, x_i \cdot x_j + r)^q$, with parameters
-  $\gamma$, $r$ and degree $q$;
+  $\gamma,r\ge0$ and integer degree $q\ge1$;
   \item Gaussian radial basis function (RBF):
   $K(x_i, x_j) = \exp(-\gamma \|x_i - x_j\|^2)$, where $\gamma > 0$ controls the
   width; it corresponds to an infinite-dimensional feature space and handles
   complex non-linear relations well;
   \item sigmoid: $K(x_i, x_j) = \tanh(\gamma\, x_i \cdot x_j + r)$.
 \end{itemize}
-The kernel and its parameters are crucial for performance and are usually chosen by
-cross-validation. By maximizing the margin, the SVM controls model complexity
-implicitly and generalizes well even with infinite-dimensional kernels
-\cite{burges1998tutorial,vapnik1999nature}.
+The dual is a concave maximization problem for a positive semidefinite
+Gram matrix. The sigmoid formula can yield an indefinite matrix, so the
+same global guarantee applies only when that condition holds. Chapter~4
+selects an RBF kernel by cross-validation.
 
 \subsection{Random forests}
 
-The random forest (RF), proposed by Breiman in 2001, is a powerful ensemble method
-for classification and regression \cite{breiman2001random}. It builds a ``forest''
-of decision trees and aggregates their predictions to improve accuracy and
-robustness, combining decision trees as base learners, bootstrap aggregation,
-random feature selection during tree construction, and aggregation of the
-predictions \cite{breiman2001random}.
+A random forest combines trees fitted to bootstrap samples. Random
+subsets of candidate features at each node reduce the tendency of
+different trees to choose the same splits \cite{breiman2001random}.
 
 \paragraph{Tree construction.} Each tree is grown by binary recursive
 partitioning, similar to classification and regression trees
@@ -470,11 +464,6 @@ single linear map. Common choices are listed in Table~\ref{tab:activation_functi
   \end{tabularx}
 \end{table}
 
-The choice of activation matters: ReLU avoids vanishing gradients for positive
-inputs and usually trains faster than sigmoid or tanh, which can suffer from
-vanishing gradients in deep networks, while the zero-centred output of tanh can
-speed up the convergence of subsequent layers.
-
 \paragraph{Architectures.} The basic architecture is the feed-forward neural network
 (FNN); a multilayer perceptron (MLP) is an FNN with at least one hidden layer and
 non-linear activations. Information flows in one direction, from input to output,
@@ -484,25 +473,9 @@ without cycles; with $a^{(0)} = \mathbf{x}$,
 \end{equation*}
 and the output is $y = a^{(L)}$.
 
-Specialized architectures handle structured data. Convolutional neural networks
-(CNNs) process grid-like data such as images. Inspired by the visual cortex, they
-rely on local receptive fields, weight sharing and pooling: convolutional layers
-slide learnable filters over the input to extract local features, weight sharing
-keeps the parameters of a filter identical across positions (greatly reducing the
-number of parameters and giving translation invariance), and pooling layers
-downsample the feature maps to reduce dimension and computation and increase
-robustness. A typical CNN alternates convolution, activation and pooling layers and
-ends with fully connected layers for classification or regression.
-
-Recurrent neural networks (RNNs) process sequences such as time series, text or
-speech. Their connection graph contains cycles, which gives them a memory of past
-inputs: at time step $t$ the network combines the input $x^{(t)}$ with the previous
-hidden state $h^{(t-1)}$,
-\begin{equation*}
-  h^{(t)} = \varphi_h \big(W_{xh}x^{(t)} + W_{hh}h^{(t-1)} + b_h\big), \qquad
-  y^{(t)} = \varphi_y \big(W_{hy}h^{(t)} + b_y\big).
-\end{equation*}
-Simple RNNs suffer from vanishing or exploding gradients on long-range
-dependencies, which motivated gated variants such as long short-term memory (LSTM)
-networks and gated recurrent units (GRU) that control the flow of information and
-gradients more effectively.
+For a binary outcome, the output logit $z$ gives a probability
+$p=(1+\exp(-z))^{-1}$. For label $y\in\{0,1\}$ the cross-entropy
+$\log(1+\exp z)-yz$ has derivative $p-y$ with respect to $z$.
+This expression permits direct optimization in logit space and stable loss
+evaluation for large absolute scores. Chapter~4 uses a single hidden layer
+to learn interactions among indicators of clinical categories.

@@ -1,18 +1,14 @@
 \chapter{Results and discussion}
 \label{chap:results_analysis}
 
-The previous chapters described the data processing and feature engineering and the
-construction, tuning and evaluation of the SVM, random forest and neural network
-models. This chapter brings the results together: it identifies the key clinical
-factors of recurrence from several viewpoints, compares the three tuned models, puts
-the findings in the context of existing studies and discusses their limitations.
+A high score on a held-out record can come from the treatment response
+alone. The following comparisons assess the information contributed by
+other variables and how the choice of classifier affects the errors.
 
 \section{Key factors of thyroid cancer recurrence}
 \label{sec:key_factors_analysis}
 
-Identifying the drivers of recurrence is central to clinical decision making,
-patient management and the understanding of the disease. Three complementary
-analyses were used: univariate tests (Table~\ref{tab:univariate}), the
+We compare univariate tests (Table~\ref{tab:univariate}), the
 bootstrap-stabilized L1 logistic regression (Figure~\ref{fig:selection_probability}),
 and the impurity-based importances of the random forest
 (Figure~\ref{fig:rf_importance}).
@@ -39,9 +35,9 @@ partly interchangeably.
 
 \paragraph{Demographic factors.} Age and sex are clearly associated with recurrence in
 univariate analysis (older patients and men recur more often) but are selected in
-only 57\% and 63\% of the resamples and are almost unused by the forest. Once
-treatment response, risk category and staging are known, they add little
-information: much of their effect is mediated by these clinical variables.
+only 57\% and 63\% of the resamples. The forest also assigns them low
+importance. These results describe how the algorithms distribute weight
+among correlated inputs.
 
 \paragraph{Other factors.} Thyroid function is selected by the L1 model (0.83) although
 it has no univariate association with recurrence and no importance in the forest;
@@ -127,49 +123,68 @@ Network, 7 & .9901 & .0291 & $.0030\;[-.0091,.0177]$ & .9889 \\
 \end{tabular}
 \end{table}
 
-I drew 10,000 stratified bootstrap samples, resampling the 27 positive
+We drew 10,000 stratified bootstrap samples, resampling the 27 positive
 and 69 negative records separately and using the same indices for every
 score. The 2.5th and 97.5th percentiles of each paired difference give
 pointwise intervals conditional on the fitted models. The intervals omit
 variation from refitting, tuning and repeating the train--test split.
 
-The full forest ranks the records most accurately, yet its Brier score
+Among the five classifiers, the full forest ranks the records most accurately, yet its Brier score
 is nearly twice that of the response reference. Its class weights change
 the influence of the two outcomes during fitting. The SVM has the lowest
-Brier score despite ranking last by AUC. Each AUC contrast with the
+Brier score despite ranking last by AUC. Each of their AUC contrasts with the
 reference spans zero. Comparing the full and reduced feature sets gives
 a difference of 0.0024 for both the forest and network, with intervals
 $[-0.0048,0.0118]$ and $[-0.0081,0.0145]$, respectively. These data leave
 room for both a gain and a loss from reducing the predictor set.
 
-\section{Comparison with existing studies}
+\subsection{Treatment response in a matched pair of logistic models}
+\label{sec:ablation}
+
+An additional comparison holds the model family fixed. Both logistic
+regressions use an intercept, standardized age and one indicator per level
+of each categorical field. The smaller fit omits all treatment-response
+indicators. For design vector $x_i$ and logit $z_i=b+x_i^\top\beta$,
+the objective is
+\[
+  \frac1n \sum_{i=1}^n \left\{\log(1+\exp z_i)-y_i z_i\right\}
+     +\frac{\lambda}{2}\lVert\beta\rVert_2^2.
+\]
+The penalty leaves the intercept free and keeps the slope estimates
+finite for sparsely represented categories. The two models share five
+stratified folds within the training set. Each fold defines its own
+encoding and age standardization. Minimizing pooled validation log loss
+over $\lambda=10^{-5+k/2}$, $k=0,\ldots,8$, selects $0.00316$ with response
+and $0.001$ without it. The corresponding losses are 0.137 and 0.268.
+
+On the 96 test records, including response increases AUC from 0.9348
+to 0.9909, a difference of 0.0561 (paired 95\% bootstrap interval
+$[0.0097,0.1176]$). Mean squared probability error falls from 0.0785
+to 0.0258. Among the 89 records with previously unseen predictor profiles,
+the corresponding AUCs are 0.9286 and 0.9898. The direction of the difference
+persists in both groups. By comparison, the gain of the full logistic
+model over the response-only score is 0.0038
+($[-0.0027,0.0129]$). The asymmetry helps explain why several different
+classifiers achieve similar discrimination in this cohort.
+
+\section{Interpretation and scope}
 \label{sec:comparison_with_existing_research}
 
-The key predictors identified here, namely response to initial treatment, ATA risk,
-N stage, T stage, clinical stage and pathology, agree with the literature reviewed in
-Chapter~1. Age, tumour size and lymph-node metastasis are established risk factors
-\cite{li2023risk,guo2014risk}, and the importance of nodal status found here,
-including the N1b category, is consistent with the observation of Zhou et al.\ that
-extensive cervical nodal involvement markedly increases the probability of
-recurrence \cite{zhou2024ultrasoundbased}. The univariate association of
-multifocality with recurrence matches its identification as a risk factor by
-Grønlund et al.\ \cite{gronlund2021risk}. The use of the LASSO for selecting risk
-factors follows Li et al., who identified age and lymph-node related features in this
-way \cite{li2023risk}, and the prominence of nodal features in our random forest is
-in line with Park and Lee, who found that lymph-node features such as the lymph-node
-ratio appear repeatedly in tree-based models \cite{park2021machine}.
+The association with nodal status agrees with the findings of
+Li et al.\ and Guo and Wang \cite{li2023risk,guo2014risk}. The N1b level
+features prominently in the forest. Studies with more detailed nodal data
+have also found associations with the extent of cervical involvement and
+the lymph-node ratio \cite{zhou2024ultrasoundbased,park2021machine}.
+Multifocality is associated with recurrence in the univariate analysis,
+as in Grønlund et al.\ \cite{gronlund2021risk}.
 
-Regarding predictive performance, all three models confirm the potential of machine
-learning compared with traditional risk stratification. Their accuracy (0.94--0.97 at
-the default threshold) is comparable to the 95\% validation accuracy of the decision
-tree of Park and Lee \cite{park2021machine}, and their AUC values (0.978--0.994) are
-close to the AUC of about 0.997 reported by Borzooei et al.\ for SVM and neural
-networks on the same 383-patient cohort \cite{borzooei2024machine}. This dataset is
-thus very favourable to prediction, mainly because response to initial treatment is
-almost decisive for the outcome; much lower AUC values (around 0.77) are reported for
-larger, more heterogeneous cohorts \cite{wang2024development}.
+Borzooei et al.\ report an AUC near 0.997 for models fitted to this same
+cohort \cite{borzooei2024machine}. The shared source helps explain the
+similar performance. In a different cohort, Wang et al.\ report an AUC near
+0.77 \cite{wang2024development}. A direct comparison would require common
+entry criteria, predictor availability and outcome ascertainment.
 
-\section{Limitations}
+\paragraph{Record overlap and follow-up.}
 \label{sec:limitations}
 
 The cohort contains 19 rows duplicating a complete record. Seven held-out
@@ -188,16 +203,8 @@ landmark visit, exclude earlier events and measure subsequent recurrence
 over a fixed horizon. A separate cohort would then allow estimation of
 calibration and decision performance across settings.
 
-\section{Conclusion}
-
-This thesis analysed the factors associated with the recurrence of differentiated
-thyroid cancer and built machine-learning models to predict it. Univariate and
-multivariable analyses consistently identify the response to initial treatment, the
-ATA risk category and the nodal and tumour stage as the main determinants of
-recurrence, and a bootstrap-stabilized L1 logistic regression reduces the sixteen
-candidate variables to seven predictors. The response-only score already
-ranks most positive records above negative ones. The strongest multivariable
-ranking comes from the full forest, while the SVM yields the smallest
-mean squared probability error. The principal open question is how much
-information the additional predictors contribute when every assessment
-precedes a clearly dated outcome.
+\paragraph{Conclusion.}
+Response to treatment carries much of the information used to rank
+these records. The full forest gains 0.0064 in AUC over a score using only
+response. Omitting response from the logistic model costs 0.0561 in AUC.
+These estimates describe retrospective classification in this cohort.
