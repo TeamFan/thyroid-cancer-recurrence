@@ -1,0 +1,65 @@
+"""Paired comparisons on the shared held-out rows, conditional on fitted scores."""
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def auc_kernel(p, y):
+    diff = p[y, None] - p[~y]
+    return (diff > 0) + .5*(diff == 0)
+
+
+def compare(data, train, test, draws=10000):
+    fit, hold = data.iloc[train], data.iloc[test]
+    y = hold.Recurred.eq("Yes").to_numpy()
+    cols = data.columns.drop("Recurred")
+    unseen = ~pd.MultiIndex.from_frame(hold[cols]).isin(pd.MultiIndex.from_frame(fit[cols]))
+    rates = fit.Recurred.eq("Yes").groupby(fit.Response).mean()
+    scores = {"Response": hold.Response.map(rates).to_numpy()}
+    results = ROOT / "results"
+    for key, name in [("svm", "SVM"), ("random_forest", "RF"), ("ann", "ANN")]:
+        obj = json.loads((results / f"{key}.json").read_text())
+        for label, record in ([(name, obj)] if key == "svm" else
+                              [(name+"16", obj["all"]), (name+"7", obj["selected"])]):
+            p = np.asarray(record["test_probabilities"])
+            for field in ("test_default", "test_selected"):
+                m = record[field]
+                pred = p >= m["threshold"]
+                for k, count in dict(tp=sum(pred & y), tn=sum(~pred & ~y),
+                                     fp=sum(pred & ~y), fn=sum(~pred & y)).items():
+                    if m[k] != count:
+                        raise ValueError(f"{label}: mismatch in {field} {k}")
+            np.testing.assert_allclose(auc_kernel(p, y).mean(), record["test_default"]["auc"])
+            scores[label] = p
+    rng = np.random.default_rng(42)
+    # Independent within-class resampling, shared across all models.
+    def counts(n):
+        return rng.multinomial(n, np.full(n, 1/n), size=draws)/n
+    pos, neg = counts(y.sum()), counts((~y).sum())
+    rows, boot = {}, {}
+    for name, p in scores.items():
+        if not np.isfinite(p).all():
+            raise ValueError("missing score or response category absent in training")
+        kernel = auc_kernel(p, y)
+        boot[name] = ((pos @ kernel)*neg).sum(1)
+        rows[name] = dict(auc=kernel.mean(), brier=((p-y)**2).mean(),
+                          auc_unseen=auc_kernel(p[unseen], y[unseen]).mean())
+    contrasts = {}
+    for a, b in [(k, "Response") for k in scores if k != "Response"] + [
+            ("RF16", "RF7"), ("ANN16", "ANN7"), ("RF16", "SVM")]:
+        contrasts[a+"-"+b] = dict(delta=rows[a]["auc"]-rows[b]["auc"],
+                                    interval=np.quantile(boot[a]-boot[b], [.025, .975]).tolist())
+    return dict(n=len(y), unseen=int(unseen.sum()), unseen_events=int(y[unseen].sum()),
+                scores=rows, contrasts=contrasts)
+
+
+if __name__ == "__main__":
+    from common import features_and_target, load_data, split
+    data = load_data()
+    train, test, _, _ = split(*features_and_target(data))
+    out = compare(data, train.index, test.index)
+    (ROOT / "results" / "paired.json").write_text(json.dumps(out, indent=2)+"\n")
