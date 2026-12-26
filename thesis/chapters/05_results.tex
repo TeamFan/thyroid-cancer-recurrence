@@ -33,20 +33,19 @@ variables describe tumour extent and nodal involvement and are strongly related 
 each other (Section~\ref{subsec:multicollinearity}), so the models can use them
 partly interchangeably.
 
-\paragraph{Demographic factors.} Age and sex are clearly associated with recurrence in
+\paragraph{Demographic factors.} Age and sex are associated with recurrence in
 univariate analysis (older patients and men recur more often) but are selected in
 only 57\% and 63\% of the resamples. The forest also assigns them low
 importance. These results describe how the algorithms distribute weight
 among correlated inputs.
 
-\paragraph{Other factors.} Thyroid function is selected by the L1 model (0.83) although
-it has no univariate association with recurrence and no importance in the forest;
-this conditional contribution is small and should be interpreted with caution (see
-Section~\ref{subsec:feature_selection}). Radiotherapy history, M stage and smoking
-history have both low selection probabilities and low forest importance, which
-supports their limited contribution to prediction in this dataset; for M stage this
-reflects its rarity (18 patients) and its strong overlap with clinical stage and ATA
-risk.
+\paragraph{Other factors.}
+The bootstrap selects thyroid function with frequency 0.83, although
+its marginal test gives $p=0.268$. A field with several levels has
+multiple chances to receive a nonzero coefficient. Its selection frequency
+alone cannot establish a gain in test discrimination. The 18 records with
+distant metastasis give little information about a separate contribution
+of M stage once clinical stage is also available.
 
 \section{Comparison of the prediction models}
 \label{sec:model_performance_comparison}
@@ -131,8 +130,8 @@ variation from refitting, tuning and repeating the train--test split.
 
 Among the five classifiers, the full forest ranks the records most accurately, yet its Brier score
 is nearly twice that of the response reference. Its class weights change
-the influence of the two outcomes during fitting. The SVM has the lowest
-Brier score despite ranking last by AUC. Each of their AUC contrasts with the
+the influence of the two outcomes during fitting. Within this five-model comparison the SVM has the lowest
+Brier score and the lowest AUC. Each of their AUC contrasts with the
 reference spans zero. Comparing the full and reduced feature sets gives
 a difference of 0.0024 for both the forest and network, with intervals
 $[-0.0048,0.0118]$ and $[-0.0081,0.0145]$, respectively. These data leave
@@ -161,11 +160,130 @@ On the 96 test records, including response increases AUC from 0.9348
 to 0.9909, a difference of 0.0561 (paired 95\% bootstrap interval
 $[0.0097,0.1176]$). Mean squared probability error falls from 0.0785
 to 0.0258. Among the 89 records with previously unseen predictor profiles,
-the corresponding AUCs are 0.9286 and 0.9898. The direction of the difference
-persists in both groups. By comparison, the gain of the full logistic
+the corresponding AUCs are 0.9286 and 0.9898. The two AUCs again favour including response. By comparison, the gain of the full logistic
 model over the response-only score is 0.0038
 ($[-0.0027,0.0129]$). The asymmetry helps explain why several different
 classifiers achieve similar discrimination in this cohort.
+
+\subsection{Where the models change the ranking}
+\label{sec:rankpairs}
+
+A single AUC difference can conceal opposite changes in different groups
+of records. Let $K_{ij}(s)$ give one point when the score of a positive
+record $i$ exceeds that of a negative record $j$, half for a tie and
+zero otherwise. Write $R_i$ for response category and let
+$C_{=}(s)$ and $C_{\ne}(s)$ be the sums of $K_{ij}$ over pairs with
+equal and different response, respectively. For two scores $s$ and $s_0$,
+\[
+ \mathrm{AUC}(s)-\mathrm{AUC}(s_0)=
+ \frac{C_{=}(s)-C_{=}(s_0)+C_{\ne}(s)-C_{\ne}(s_0)}{27\cdot69}.
+\]
+The 96 test records include 50 excellent responses, all negative, and
+22 structural incomplete responses, all positive. The 19 indeterminate
+responses have two recurrences and the five biochemical incomplete
+responses have three. Only $2\times17+3\times2=40$ pairs out of 1,863
+share a response. They involve just five positive records.
+
+\begin{table}[H]
+\centering\small
+\caption{Concordance credits for pairs sharing a response and pairs
+with different responses. A tied pair earns half a credit. The last
+column gives the total change from the response-only score.}
+\label{tab:rankpairs}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Score & Same (40) & Different (1,823) & Change \\
+\midrule
+Response only & 20 & 1,819 & 0 \\
+Response and risk & 35 & 1,819 & $+15$ \\
+Ridge, 16 & 29 & 1,817 & $+7$ \\
+Ridge, 15 & 25 & 1,716.5 & $-97.5$ \\
+SVM, 7 & 23.5 & 1,799 & $-16.5$ \\
+Forest, 16 & 35 & 1,816 & $+12$ \\
+Forest, 7 & 34.5 & 1,812 & $+7.5$ \\
+Network, 16 & 34 & 1,815 & $+10$ \\
+Network, 7 & 30.5 & 1,814 & $+5.5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The full forest earns 15 additional points on the 40 same-response pairs
+and loses three across categories (Table~\ref{tab:rankpairs}).
+The SVM gains 3.5 on the first group and loses 20 on the second.
+These pairs share observations, so treating the 1,863 comparisons as
+independent trials would overstate precision. The bootstrap in
+Section~\ref{sec:paired} samples records and recalculates all induced
+comparisons.
+
+\subsection{Pooling small risk strata and testing stability}
+\label{sec:grouped}
+
+The small number of informative ties suggests a simpler model.
+Within response $r$ and initial risk $g$, let $y_{rg}$ recurrences occur
+in $n_{rg}$ training records. Let $p_r$ be the recurrence proportion
+for all training records with that response. The score
+\[
+ \widehat p_{rg}(a)=\frac{y_{rg}+a p_r}{n_{rg}+a},\qquad a>0,
+\]
+combines the cell proportion and its response mean. It lies between
+the two when the cell is occupied. It equals $p_r$ for an empty cell
+and uses the overall training proportion for an unseen response.
+For instance, 8 of 18 training records with a biochemical incomplete
+response have recurrence. Among the 11 with low risk, only two do.
+With $a=2$ the combined score is $(2+2\cdot8/18)/13=0.222$.
+This adjustment gives risk a larger influence in well-populated cells.
+
+To measure sensitivity to the split I keep the original 96 test records
+apart and resample the 287 training records. Matching on the 15 fields
+other than response yields 270 distinct profiles. In each of ten
+repetitions I randomly assign profiles, in roughly equal numbers, to
+five outer folds. All records of a profile stay in one fold. In each
+outer training subset, five further grouped folds choose $a$ by minimizing
+mean Brier score over $0.5,1,2,4,8,16,32,64$ and the response-only limit.
+The same folds select the two ridge penalties by log loss.
+Each evaluation therefore uses new fits, including the cell proportions
+and the covariate transformations.
+
+\begin{table}[H]
+\centering\small
+\caption{Repeated nested evaluation on the 287 training records and
+evaluation on the original 96 test records. Nested values average ten
+repetitions. In each repetition AUC weights the outer folds by their
+positive--negative pair counts, and Brier score weights them by size.
+The two right columns use grouped inner tuning on all 287 training rows.}
+\label{tab:profiles}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Nested, 287} & \multicolumn{2}{c}{Test, 96} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Score & AUC & Brier & AUC & Brier \\
+\midrule
+Response only & .9763 & .0445 & .9871 & .0327 \\
+Response and risk & .9753 & .0428 & .9952 & .0200 \\
+Ridge, 16 & .9793 & .0417 & .9909 & .0258 \\
+Ridge, 15 & .9230 & .0894 & .9450 & .0769 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fitting on all 287 records selects $a=2$. The two-field score gains 0.0081
+in test AUC over response alone. Its paired 95\% interval is
+$[0.0005,0.0196]$. Compared with the full forest the gain is 0.0016,
+with interval $[-0.0070,0.0121]$.
+The entire gain relative to response comes from within-category pairs.
+The model was motivated by inspecting the response decomposition. Its
+test comparison is exploratory and the interval conditions on the chosen
+form. Grouping changes the selected penalty for the model without response
+from 0.001 to 0.00316, explaining its different test result in
+Section~\ref{sec:ablation}.
+
+The full ridge model has the highest mean AUC and lowest mean Brier score
+on the repeated training partitions (Table~\ref{tab:profiles}).
+The two-field model improves on the response-only Brier score in nine
+of ten repetitions but has a slightly lower mean AUC. The same records
+participate in all ten repetitions. The variation measures sensitivity
+to the assignment of profiles and gives no independent replications of
+the cohort.
 
 \section{Interpretation and scope}
 \label{sec:comparison_with_existing_research}
@@ -203,8 +321,24 @@ landmark visit, exclude earlier events and measure subsequent recurrence
 over a fixed horizon. A separate cohort would then allow estimation of
 calibration and decision performance across settings.
 
+\paragraph{Why the model ranking changes.}
+The evaluation records contain no recurrence among 50 excellent responses
+and no negative outcome among 22 structural incomplete responses. In the
+training records these two groups contain one and two exceptions,
+respectively. Each exception can alter many pairwise comparisons. A
+five-fold split of the training sample also leaves fewer observations for
+estimating the small biochemical incomplete cells. The selected pooling
+weight varies from 0.5 to the response-only limit across the 50 fits.
+Eighteen fits choose 0.5 and only eight choose the value of two obtained
+on the complete training sample. The two-variable score therefore has
+a transparent interpretation, while its detailed probabilities remain
+sensitive to which records are available for estimation.
+
 \paragraph{Conclusion.}
 Response to treatment carries much of the information used to rank
-these records. The full forest gains 0.0064 in AUC over a score using only
-response. Omitting response from the logistic model costs 0.0561 in AUC.
-These estimates describe retrospective classification in this cohort.
+these records. For the full forest, 12 net concordance credits explain
+its AUC gain of 0.0064 over response alone. The two-field model recovers
+the same number of within-response credits as the forest. Its test ranking
+and the repeated comparison on the training sample favour different
+models, making the availability and timing of response central to
+interpreting either result.

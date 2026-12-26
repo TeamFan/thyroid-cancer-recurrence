@@ -182,50 +182,77 @@ recurrence, against 33 of 49 (67.3\%) among smokers
   \label{fig:recurrence_by_clinical}
 \end{figure}
 
-\paragraph{Other factors.} Table~\ref{tab:univariate} lists all univariate tests.
-Age was compared between patients with and without recurrence with a Mann--Whitney
-U test (both groups are non-normal and their variances differ); the categorical
-variables were tested with the chi-square test of independence, and the strength of
-association is reported by the bias-corrected Cramér's V. For some variables with
-rare levels (adenopathy, T and clinical stage, thyroid function) a part of the
-expected cell counts is below five, so their $p$-values are approximate; the
-associations are nevertheless so strong that the conclusions are unaffected.
+\paragraph{Sparse categories and simultaneous inference.}
+Several fields have rare levels. A radiotherapy history occurs in only
+seven records. Under independence its expected number of recurrences is
+$7\times108/383=1.97$. The large-sample reference distribution for the
+chi-square statistic can be inaccurate in such a cell.
+
+For a categorical field with level sizes $n_i$, let $a_i$ count recurrences
+at that level. Conditioning on the margins gives the null probability
+\[
+ \Pr(A=a)=\binom{383}{108}^{-1}\prod_i\binom{n_i}{a_i},
+ \qquad 0\le a_i\le n_i,\quad \sum_i a_i=108 .
+\]
+At these fixed margins the Pearson statistic increases with
+$\sum_i a_i^2/n_i$. I sum the probability of every allocation whose
+statistic reaches or exceeds the observed value. Multiplying the sum of
+squares by the least common multiple of the $n_i$ gives an integer key,
+so equal statistics receive full weight. Splitting the levels into two
+groups permits a separate enumeration for each group, followed by a
+lookup for the complementary event count and the required score.
 
 \begin{table}[H]
   \centering
   \small
-  \caption{Univariate association of each variable with recurrence (sorted by strength).}
+  \caption{Marginal associations with recurrence. The first $p$ uses the
+asymptotic test, with continuity correction for binary tables. The second
+uses the conditional Pearson tail for categorical fields. The last $p$
+applies Holm's procedure to the conditional tests and the rank test for age.
+$V$ denotes bias-adjusted Cramér's $V$.}
   \label{tab:univariate}
-  \begin{tabular}{llrrr}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrrr@{}}
     \toprule
-    \textbf{Variable} & \textbf{Test} & \textbf{Statistic} & \textbf{$p$-value} & \textbf{Cramér's V} \\
+    Field & Statistic & Asymptotic & Conditional & Holm & $V$ \\
     \midrule
-    Treatment response & $\chi^2$, df = 3 & 309.47 & $8.86\times10^{-67}$ & 0.896 \\
-    ATA risk & $\chi^2$, df = 2 & 208.83 & $4.51\times10^{-46}$ & 0.736 \\
-    N stage & $\chi^2$, df = 2 & 153.19 & $5.44\times10^{-34}$ & 0.629 \\
-    Adenopathy & $\chi^2$, df = 5 & 157.04 & $4.22\times10^{-32}$ & 0.631 \\
-    T stage & $\chi^2$, df = 6 & 141.29 & $5.35\times10^{-28}$ & 0.595 \\
-    Clinical stage & $\chi^2$, df = 4 & 97.62 & $3.16\times10^{-20}$ & 0.495 \\
-    Focality & $\chi^2$, df = 1 & 54.64 & $1.45\times10^{-13}$ & 0.381 \\
-    M stage & $\chi^2$, df = 1 & 44.44 & $2.62\times10^{-11}$ & 0.351 \\
-    Smoking & $\chi^2$, df = 1 & 40.34 & $2.13\times10^{-10}$ & 0.330 \\
-    Sex & $\chi^2$, df = 1 & 39.40 & $3.46\times10^{-10}$ & 0.325 \\
-    Age & Mann--Whitney U & 10820 & $3.55\times10^{-5}$ & -- \\
-    Pathology & $\chi^2$, df = 3 & 23.27 & $3.55\times10^{-5}$ & 0.230 \\
-    Radiotherapy history & $\chi^2$, df = 1 & 8.94 & $2.80\times10^{-3}$ & 0.167 \\
-    Physical examination & $\chi^2$, df = 4 & 12.97 & $1.14\times10^{-2}$ & 0.153 \\
-    Smoking history & $\chi^2$, df = 1 & 5.98 & $1.45\times10^{-2}$ & 0.126 \\
-    Thyroid function & $\chi^2$, df = 4 & 5.15 & $0.272$ & 0.055 \\
+    Treatment response & 309.47 & $8.86\times10^{-67}$ & $2.06\!\times\!10^{-73}$ & $3.30\!\times\!10^{-72}$ & 0.896 \\
+    ATA risk & 208.83 & $4.51\times10^{-46}$ & $4.00\!\times\!10^{-46}$ & $6.01\!\times\!10^{-45}$ & 0.736 \\
+    N stage & 153.19 & $5.44\times10^{-34}$ & $5.68\!\times\!10^{-33}$ & $7.96\!\times\!10^{-32}$ & 0.629 \\
+    Adenopathy & 157.04 & $4.22\times10^{-32}$ & $1.94\!\times\!10^{-32}$ & $2.52\!\times\!10^{-31}$ & 0.631 \\
+    T stage & 141.29 & $5.35\times10^{-28}$ & $2.55\!\times\!10^{-28}$ & $3.06\!\times\!10^{-27}$ & 0.595 \\
+    Clinical stage & 97.62 & $3.16\times10^{-20}$ & $1.86\!\times\!10^{-20}$ & $2.04\!\times\!10^{-19}$ & 0.495 \\
+    Focality & 54.64 & $1.45\times10^{-13}$ & $1.36\!\times\!10^{-13}$ & $1.36\!\times\!10^{-12}$ & 0.381 \\
+    M stage & 44.44 & $2.62\times10^{-11}$ & $4.25\!\times\!10^{-11}$ & $3.83\!\times\!10^{-10}$ & 0.351 \\
+    Smoking & 40.34 & $2.13\times10^{-10}$ & $9.28\!\times\!10^{-10}$ & $7.43\!\times\!10^{-9}$ & 0.330 \\
+    Sex & 39.40 & $3.46\times10^{-10}$ & $9.64\!\times\!10^{-10}$ & $7.43\!\times\!10^{-9}$ & 0.325 \\
+    Age & $U=10{,}820$ & $3.55\times10^{-5}$ & --- & 0.0002 & -- \\
+    Pathology & 23.27 & $3.55\times10^{-5}$ & $4.51\!\times\!10^{-5}$ & 0.0002 & 0.230 \\
+    Radiotherapy history & 8.94 & $2.80\times10^{-3}$ & 0.0024 & 0.0098 & 0.167 \\
+    Physical examination & 12.97 & $1.14\times10^{-2}$ & 0.0111 & 0.0303 & 0.153 \\
+    Smoking history & 5.98 & $1.45\times10^{-2}$ & 0.0101 & 0.0303 & 0.126 \\
+    Thyroid function & 5.15 & $0.272$ & 0.2677 & 0.2677 & 0.055 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-At the 5\% level, every variable except thyroid function is associated with
-recurrence. Response to initial treatment is by far the strongest factor: only 1 of
-208 patients with an excellent response recurred, against 89 of 91 with a structural
-incomplete response (Figure~\ref{fig:recurrence_by_clinical}). Age is also
-associated with recurrence (point-biserial correlation $r = 0.26$,
-$p = 2.8\times10^{-7}$).
+The Mann--Whitney comparison of age uses a normal approximation with
+tie and continuity corrections. To account for the 16 comparisons, sort
+the $p$-values in ascending order and assign rank $j$ the adjusted value
+$\min\{1,\max_{k\le j}(17-k)p_{(k)}\}$ \cite{holm1979}.
+Fifteen fields remain associated with the outcome at the 5\% familywise
+level (Table~\ref{tab:univariate}). The adjusted values for physical
+examination and smoking history both reach 0.0303. For thyroid function
+the conditional value is 0.268. The tests concern marginal association.
+They give no measure of the information added by a variable once stage
+and response are known.
+
+The largest effect size is for treatment response. Recurrence is recorded
+for 1 of 208 excellent responses and 89 of 91 structural incomplete responses
+(Figure~\ref{fig:recurrence_by_clinical}). The corresponding proportions are
+7 of 61 and 11 of 23 in the indeterminate and biochemical incomplete groups.
+These intermediate categories provide most of the scope for refining a
+classification based on response alone.
 
 \paragraph{Interaction between smoking and sex.}
 
@@ -262,18 +289,30 @@ substantial uncertainty about the interaction on the log-odds scale.
 \subsection{Associations between predictors and multicollinearity}
 \label{subsec:multicollinearity}
 
-Multicollinearity, i.e.\ strong dependence between predictors, can
-\begin{enumerate}[label=(\arabic*)]
-  \item bias the estimated importance of factors, correlated factors sharing (and
-  partly masking) each other's explanatory power;
-  \item inflate the standard errors of regression coefficients, so that important
-  factors may wrongly appear non-significant;
-  \item obscure causal interpretation.
-\end{enumerate}
+Clinical stage summarizes information also present in the component
+fields. The resulting dependence can inflate the sampling variance of
+regression coefficients and spread importance across related variables
+when a tree has several equally useful splits. Pairwise contingency
+tables quantify dependence between two variables. A separate regression
+diagnostic measures the overlap of one encoded block with all the
+remaining predictors.
 
 \paragraph{Pairwise associations.} Since almost all predictors are categorical, we
-measure pairwise dependence with the bias-corrected Cramér's V, which lies between 0
-(independence) and 1 (perfect association); age enters through ten-year bands.
+measure pairwise dependence using a bias-adjusted Cramér's $V$ \cite{bergsma2013}.
+Age enters through ten-year bands. For an $r\times c$ table of $n$
+observations, use the uncorrected Pearson statistic $X^2$ and set
+\[
+ \phi_c^2=\max\left\{0,\frac{X^2}{n}-\frac{(r-1)(c-1)}{n-1}\right\},
+ \qquad d(k)=k-1-\frac{(k-1)^2}{n-1}.
+\]
+Then $V=\sqrt{\phi_c^2/\min\{d(r),d(c)\}}$ when the denominator is positive.
+The subtraction offsets the contribution of table dimension to the
+sample association. Clipping at zero means that small nonzero sample
+associations can also have $V=0$. The statistic measures strength
+without specifying the direction or the particular categories involved.
+For the binary comparisons this computation uses the raw Pearson
+statistic even though the asymptotic tests in Table~\ref{tab:univariate}
+apply a continuity correction.
 Figure~\ref{fig:association_matrix} shows that
 \begin{enumerate}[label=(\arabic*)]
   \item treatment response (0.90), ATA risk (0.74), N stage and adenopathy (0.63)
@@ -285,13 +324,6 @@ Figure~\ref{fig:association_matrix} shows that
   \item sex and smoking are also associated (0.62).
 \end{enumerate}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.92\linewidth]{association_matrix.png}
-  \caption{Pairwise association between variables (bias-corrected Cramér's V).}
-  \label{fig:association_matrix}
-\end{figure}
-
 \paragraph{Generalized variance inflation factors.} Pairwise measures cannot detect
 dependence on combinations of several variables. The variance inflation factor of a
 predictor $j$,
@@ -300,13 +332,21 @@ predictor $j$,
 \end{equation}
 where $R_j^2$ is the coefficient of determination of the regression of $j$ on all
 other predictors (with an intercept), measures how much the variance of its
-coefficient is inflated by collinearity. Usual rules of thumb are: $\mathrm{VIF}=1$,
-no collinearity; $1<\mathrm{VIF}<5$, moderate and usually acceptable;
-$5\le\mathrm{VIF}<10$, high; $\mathrm{VIF}\ge10$, severe.
+coefficient is inflated in a homoscedastic linear regression.
+Here the calculation describes the design matrix. The sampling variance
+of a logistic coefficient additionally depends on the fitted
+probabilities.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.76\linewidth]{association_matrix.png}
+  \caption{Pairwise association between variables (bias-corrected Cramér's V).}
+  \label{fig:association_matrix}
+\end{figure}
 
 A categorical variable with $k$ levels enters a model as $k-1$ indicator columns,
 each with its own VIF. To summarize the whole block we use the
-generalized VIF of Fox and Monette, $\mathrm{GVIF}_j = \det R_{jj}\,\det R_{-j,-j}/\det R$, where $R$ is
+generalized VIF of Fox and Monette \cite{fox1992}, $\mathrm{GVIF}_j = \det R_{jj}\,\det R_{-j,-j}/\det R$, where $R$ is
 the correlation matrix of the design columns including age and $R_{jj}$, $R_{-j,-j}$ its blocks
 for variable $j$ and for the others. Since $\mathrm{GVIF}$ grows with the number of
 columns, variables are compared through $\mathrm{GVIF}^{1/(2\,\mathrm{df})}$, whose
@@ -335,14 +375,11 @@ square is directly comparable to an ordinary VIF (Table~\ref{tab:gvif}).
   \par\smallskip\footnotesize VIF eq.\ $= \big(\mathrm{GVIF}^{1/(2\,\mathrm{df})}\big)^2$.
 \end{table}
 
-All VIF equivalents are below 5: there is no severe multicollinearity, but the
-staging variables (ATA risk, M, N and T stage, pathology) show moderate redundancy,
-ATA risk having the largest value (4.16). This is consistent with the pairwise
-associations: the ATA risk category is itself defined from tumour extent, nodal and
-distant metastasis and histology. Deleting variables with high VIF would discard
-clinical information, and VIF analysis does not by itself select the relevant
-predictors; we therefore use a method that handles redundant predictors and selects
-features at the same time.
+The largest adjusted value, 4.16, belongs to ATA risk. The raw value
+for T stage is 245.52 across six columns, giving a per-dimension
+equivalent of $245.52^{1/6}=2.50$. The comparison illustrates why the
+dimension of each block matters. I retain all fields for the subsequent
+selection step and assess how often they enter a penalized fit.
 
 \subsection{Feature selection with bootstrap-stabilized L1 logistic regression}
 \label{subsec:feature_selection}
@@ -351,20 +388,36 @@ features at the same time.
 probability of recurrence $\pi = P(Y=1\mid X)$ through the sigmoid function
 $\sigma(z) = 1/(1 + e^{-z})$ of a linear predictor
 $z = \beta_0 + \sum_{j=1}^{p}\beta_j x_j$, i.e.\
-$\log\big(\pi/(1-\pi)\big) = \beta_0 + \sum_j \beta_j x_j$. Its parameters are
-estimated by minimizing the negative log-likelihood (cross-entropy)
+$\log\big(\pi/(1-\pi)\big) = \beta_0 + \sum_j \beta_j x_j$. For an unpenalized fit the objective is the negative log-likelihood (cross-entropy)
 \begin{equation}
   \min_{\beta_0, \boldsymbol{\beta}}\ -\frac{1}{N}\sum_{i=1}^{N}\big[y_i \log p_i + (1-y_i)\log(1-p_i)\big],
   \label{eq:logreg_basic_loss}
 \end{equation}
 where $y_i\in\{0,1\}$ is the observed status of patient $i$ and
 $p_i = \sigma(\beta_0 + \mathbf{x}_i^\top\boldsymbol{\beta})$ the predicted
-probability. With many or redundant predictors the estimates become unstable; adding
-an L1 penalty performs selection by setting coefficients exactly to zero:
+probability. With rare events in some categories, a coefficient can
+grow without bound if a direction separates all observations with that
+category. The L1 fit minimizes a penalized sum of losses,
 \begin{equation}
   \min_{\beta_0, \boldsymbol{\beta}}\ \underbrace{\sum_{i=1}^{N}-\big[y_i \log p_i + (1-y_i)\log(1-p_i)\big]}_{\text{negative log-likelihood}} + \underbrace{\frac{1}{C}\sum_{j=0}^{p}|\beta_j|}_{\text{L1 penalty}}.
   \label{eq:logreg_l1}
 \end{equation}
+For a standardized column $z_j$ of the design matrix and
+$g_j=\sum_i z_{ij}(p_i-y_i)$, the first-order condition for an optimum
+is
+\[
+ -Cg_j\in\partial |\beta_j|=
+ \begin{cases}
+  \{\mathrm{sign}(\beta_j)\},&\beta_j\ne0,\\
+  [-1,1],&\beta_j=0.
+ \end{cases}
+\]
+Thus $|g_j|<1/C$ forces a zero coefficient. At equality a zero
+coefficient is still possible. When the estimated residuals or the
+choice of $C$ change across resamples, a field near this boundary can
+enter or leave the fitted model. Correlation between indicators can also
+make several allocations of coefficients equally good in fitted loss.
+
 The implementation uses \texttt{liblinear} with a unit constant feature,
 so the penalty also includes $\beta_0$. Within each resample, five-fold
 stratified cross-validation maximizes AUC over ten logarithmically spaced
@@ -416,6 +469,18 @@ every $\hat\pi_j$.
   \end{algorithmic}
 \end{algorithm}
 
+Each bootstrap sample contains 287 draws but fewer distinct records.
+In a stratum of size $m$, a particular record is absent with probability
+$(1-1/m)^m$. The expected number of different sampled indices is therefore
+\[
+ \sum_{m\in\{81,206\}}m\{1-(1-1/m)^m\}\simeq182.
+\]
+Copies of a record can occur in different folds during the search for
+$C$. The inner scores serve to select the penalty within that resample.
+They would be optimistic measures of performance on new records.
+The repeated evaluation in Section~\ref{sec:grouped} groups matching
+predictor profiles and fits its reference models in separate training folds.
+
 \paragraph{Results.} Figure~\ref{fig:selection_probability} shows the selection
 probabilities over the $B = 1000$ resamples of the training set.
 \begin{itemize}
@@ -424,14 +489,14 @@ probabilities over the $B = 1000$ resamples of the training set.
   \item Clinical stage (0.89), thyroid function (0.83), N stage (0.77), T stage
   (0.76) and pathology (0.74) are also above the threshold.
   \item Adenopathy (0.69), sex (0.63), physical examination (0.58) and age (0.57)
-  are frequently selected but fall below $\tau$: their information largely overlaps
-  with that of the selected staging variables. Focality, smoking, smoking history,
-  M stage and radiotherapy history are rarely selected.
+  fall below $\tau$. Among the remaining fields, focality and smoking enter
+  about two out of every five fits. The selection frequency for
+  radiotherapy history is 0.082.
 \end{itemize}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\linewidth]{bootstrap_selection_probability.png}
+  \includegraphics[width=0.78\linewidth]{bootstrap_selection_probability.png}
   \caption{Selection probability of each variable in bootstrap-stabilized L1 logistic regression (training set, 1000 resamples).}
   \label{fig:selection_probability}
 \end{figure}
@@ -443,3 +508,35 @@ associated with recurrence on its own (Table~\ref{tab:univariate}), reflects its
 small conditional contribution once the other variables are known, possibly
 amplified by the any-level rule for this five-level variable; its role in the models
 is examined again in Chapter~\ref{chap:results_analysis}.
+
+
+\paragraph{Sensitivity to the selection cutoff.}
+With 1,000 resamples, the strict rule $\hat\pi_j>0.70$ requires 701
+selections. Adenopathy enters 691 fits, ten fewer than the cutoff requires.
+Its Monte Carlo standard error is
+$\sqrt{0.691(1-0.691)/1000}=0.0146$, greater than the distance of 0.009
+from the nominal threshold. Pathology enters 742 fits and has a standard
+error of 0.0138. The two fields thus occupy different positions relative
+to the same decision boundary even though their frequencies differ by
+only 0.051.
+
+\begin{table}[H]
+\centering\small
+\caption{Predictor counts for a strict selection threshold. Counts use the
+same 1,000 fits for every row.}
+\label{tab:selection_cut}
+\begin{tabular}{@{}crl@{}}
+\toprule
+Threshold & Fields retained & Fields nearest the boundary \\
+\midrule
+0.65 & 8 & Adenopathy enters, sex remains outside \\
+0.70 & 7 & Pathology enters, adenopathy remains outside \\
+0.75 & 6 & T stage enters, pathology remains outside \\
+0.80 & 4 & Thyroid function enters, N stage remains outside \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The standard errors describe resampling variability for the observed
+training records. All classifier comparisons use the seven fields
+retained at 0.70, independently of test performance.

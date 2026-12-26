@@ -1,14 +1,12 @@
 \chapter{Construction and optimization of prediction models}
 \label{chap:models}
 
-Building on the theory of Chapter~2 and on the data analysis and feature selection of
-Chapter~3, this chapter builds, tunes and evaluates three families of models for
-predicting recurrence: support vector machines (SVM), random forests (RF) and
-artificial neural networks (ANN). For each we discuss the configuration and the key
-hyper-parameters (the kernel of the SVM, the ensemble configuration of the forest, the
-architecture of the network), and we compare models trained on all 16 variables with
-models trained on the seven variables selected in
-Section~\ref{subsec:feature_selection}.
+The 287 training records supply 81 events. A single error in a
+validation fold can therefore shift the estimated sensitivity by about
+six percentage points. I compare the three classifier families on the same
+split and report both the ranking of scores and the errors resulting
+from each decision threshold. Full models use 16 fields. Reduced models
+use the seven fields identified in Section~\ref{subsec:feature_selection}.
 
 \section{Evaluation protocol}
 \label{sec:protocol}
@@ -24,8 +22,9 @@ selection procedure would require repeating these steps within each outer fold.
   (27 recurrences). The test set is used only for the final evaluation.
   \item \textbf{Cross-validation.} Model choices (SVM kernel and hyper-parameters) are
   made by stratified 5-fold cross-validation on the training set, with the area under
-  the ROC curve (AUC) as criterion. The AUC summarizes discrimination over all
-  thresholds and is robust to the class imbalance (28\% recurrence).
+  the ROC curve (AUC) as criterion. The AUC averages pairwise rankings.
+  Its precision is limited by the number of events, even when the
+  empirical event proportion does not enter the definition.
   \item \textbf{Decision threshold.} Classifiers output a probability of recurrence,
   usually turned into a decision with the threshold 0.5. In clinical use other
   thresholds may be preferable, for example to balance missed recurrences and false
@@ -90,12 +89,11 @@ set (Table~\ref{tab:svm_kernels} and Figure~\ref{fig:svm_kernels}).
   slightly higher mean AUC than the full set, so the hyper-parameters are tuned on
   the selected features. The differences (0.005--0.007) are, however, much smaller
   than the variability across folds.
-  \item \textbf{Kernels.} On the selected features the RBF kernel performs best,
-  followed by the sigmoid and polynomial kernels; the linear kernel is the weakest,
-  which suggests a mildly non-linear class boundary.
-  \item \textbf{Stability.} The standard deviations across folds (0.017--0.044) show
-  that the estimates are stable but that small differences between kernels should
-  not be over-interpreted.
+  \item \textbf{Kernels.} On the selected fields, RBF and sigmoid give
+  the two largest mean AUCs. Fold standard deviations range from 0.017
+  to 0.044. The means define the candidates for tuning. The small
+  differences alone provide little evidence about the shape of the
+  underlying decision boundary.
 \end{enumerate}
 The two best kernels on the selected features, RBF and sigmoid, are tuned next.
 
@@ -193,12 +191,12 @@ Figure~\ref{fig:svm_roc} show a test AUC of 0.9783.
 
 \paragraph{Decision threshold.} The out-of-fold F1 score on the training set is
 maximal at the threshold 0.15 (Figure~\ref{fig:svm_threshold}; OOF F1 0.8966,
-sensitivity 0.9630, specificity 0.9272). Applied to the test set, this threshold does
-not improve the results: the sensitivity is unchanged (0.9259), the specificity
-decreases from 0.9855 to 0.9565 and the F1 score from 0.9434 to 0.9091. The OOF
-F1 curve is in fact very flat between 0.15 and 0.5, so the probability estimates of
-the SVM carry little information for fine threshold tuning, and the default
-threshold is preferable for this model.
+sensitivity 0.9630, specificity 0.9272). On the test records both thresholds detect 25 of
+27 recurrences. Lowering the threshold from 0.5 to 0.15 increases the
+number of false positives from one to three. Specificity falls from
+0.9855 to 0.9565 and F1 from 0.9434 to 0.9091.
+The choice made on the training sample therefore translates into two
+additional positive classifications in this test set.
 
 \paragraph{Feature importance.} The final SVM uses a non-linear RBF kernel, whose
 decision function is defined in the induced feature space; the contribution of each
@@ -331,17 +329,15 @@ training-selected threshold is the default 0.5.
   \end{tabular}
 \end{table}
 
-\begin{itemize}
-  \item The full model has a slightly higher test AUC and cross-validated AUC; the
-  model with seven variables has a slightly higher out-of-bag accuracy. Their
-  accuracy at 0.5 is identical, and all differences are within the uncertainty of
-  the estimates.
-  \item Both models show essentially no gap between training and test performance,
-  owing to the shallow, pruned trees.
-  \item The seven selected variables thus preserve almost all of the predictive
-  information of the sixteen candidates: removing nine variables costs at most
-  0.003 of test AUC.
-\end{itemize}
+The two forests make the same number of errors at 0.5. Their
+cross-validation and test AUCs favour the larger set, while the
+out-of-bag accuracy favours the smaller one. The full forest gains
+0.0024 in test AUC, equivalent to 4.5 additional concordance credits
+among 1,863 pairs. A paired comparison in Section~\ref{sec:paired}
+quantifies the uncertainty in that difference. Neither the similarity
+of training and test accuracy nor the observed gain identifies the
+effect of pruning, which would require varying the pruning criterion
+while keeping the predictors and samples fixed.
 
 \section{Artificial neural network}
 \label{sec:ann_model}
@@ -411,10 +407,10 @@ after 49 epochs.
   \end{tabular}
 \end{table}
 
-Both networks discriminate very well on the test set (AUC 0.9925 and 0.9901), and
-their training and test AUC are close, so neither overfits. The network on the
-selected features has the higher cross-validated AUC, the network on all features the
-higher test AUC; the difference is within the uncertainty of either estimate.
+The cross-validation mean favours the smaller network, while test AUC
+favours the full one (0.9925 versus 0.9901). The latter difference is
+0.0024. The two networks make different classification errors even
+though their rankings are close, as the confusion matrices illustrate.
 
 \begin{table}[H]
   \centering
@@ -454,6 +450,22 @@ selected on the training set behave differently for the two networks
 Lowering the threshold trades false alarms for missed recurrences; whether this
 trade-off pays off on the test set depends on the model, and with 27 recurrences in
 the test set a single patient changes the sensitivity by 0.037.
+
+\paragraph{How the error trade-off depends on the threshold.}
+To express the trade-off in counts, assign a cost of one to a false
+positive and $c>0$ to a false negative. For the full network the cost
+at 0.5 is $1+2c$ and at 0.25 it is $6+c$. The lower threshold incurs a
+smaller cost on these records exactly when $c>5$. For the network with
+seven fields, the corresponding costs are $1+5c$ at 0.5 and $2+c$ at
+0.45. Its break-even ratio is $c=1/4$.
+
+For example, with equal error costs, moving to the training-selected
+threshold raises the error count from three to seven for the full
+network and reduces it from six to three for the smaller network.
+Both selected thresholds detect 26 recurrences, leaving false alarms
+as the main difference. These ratios describe the observed confusion
+matrices. A prospective choice of threshold would require a cost ratio
+and a target population specified before evaluating the decision rule.
 
 \begin{figure}[H]
   \centering

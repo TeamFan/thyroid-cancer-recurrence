@@ -17,6 +17,7 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={Xiangyu Luo},pdftitle={Factor Analysis and Prediction of Thyroid Cancer Recurrence}}
 \usepackage{setspace}
 
 \graphicspath{{../results/figures/}}
@@ -28,66 +29,63 @@
 
 \begin{document}
 
-\begin{titlepage}
-  \centering
-  {\large Southwest Petroleum University\par}
-  {\large School of Sciences\par}
-  \vspace{2.5cm}
-  {\large Undergraduate Graduation Thesis\par}
-  \vspace{1.5cm}
-  {\LARGE\bfseries Factor Analysis and Prediction of\\[0.3em] Thyroid Cancer Recurrence\par}
-  \vspace{2.5cm}
-  \begin{tabular}{rl}
-    \textbf{Author:} & Xiangyu Luo \\
-    \textbf{Major:} & Information and Computing Science (class of 2021) \\
-    \textbf{Supervisor:} & Prof.\ Bin Zhou \\
-  \end{tabular}
-  \vfill
-  {May 2025\par}
-\end{titlepage}
-
 \pagenumbering{roman}
+\thispagestyle{empty}
+\begin{center}
+  {\large Southwest Petroleum University \textperiodcentered{} School of Sciences\par}
+  \smallskip
+  {\large Undergraduate Graduation Thesis \textperiodcentered{} May 2025\par}
+  \vspace{0.8cm}
+  {\LARGE\bfseries Factor Analysis and Prediction of\\[0.15em] Thyroid Cancer Recurrence\par}
+  \vspace{0.5cm}
+  {\Large Xiangyu Luo\par}
+  Information and Computing Science, Class of 2021\\
+  Supervisor \enspace Prof.\ Bin Zhou
+\end{center}
 
-\chapter*{Abstract}
+\section*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
+\noindent
+How much do clinical variables add to a patient's recorded response
+to treatment when classifying recurrence of differentiated thyroid cancer?
+I study 383 records with 16 candidate predictors and 108 recurrences.
+The data contain a response category but no individual assessment or
+recurrence dates. The outcome is the recorded recurrence status.
 
-What information does a multivariable model add to a patient's recorded
-response to treatment? This thesis studies that question for differentiated
-thyroid cancer by comparing recurrence scores on the same held-out records.
+A stratified split reserves 96 records, including 27 recurrences, for
+evaluation. I compare support vector machines, random forests and neural
+networks with a score equal to the recurrence proportion in each response
+category of the training sample. Two ridge logistic regressions isolate the
+contribution of response. A further model estimates recurrence proportions
+within combinations of response and initial risk, shrinking sparse cells
+towards the corresponding response mean.
 
-Using a public dataset of 383 patients, exploratory data analysis and univariate
-tests were carried out on demographic, clinicopathological and treatment-related
-variables. Associations between predictors were examined with Cramér's V and
-generalized variance inflation factors, which reveal moderate redundancy among the
-staging variables. A bootstrap-stabilized L1-regularized logistic regression,
-fitted on the training data only, selected seven core predictors: initial
-treatment response, ATA risk category, clinical stage, thyroid function, N stage,
-T stage and pathology. Support vector machine, random forest and neural network
-models were then built on the full set of 16 variables and on the selected subset,
-tuned by cross-validation and evaluated on a held-out test set of 96 patients,
-with decision thresholds chosen on out-of-fold training predictions.
+The response score achieves an area under the receiver operating
+characteristic curve (AUC) of 0.9871. Among 1,863 positive--negative
+pairs in the test set, only 40 share a response category. The full forest
+gains 15 concordance credits on those pairs and loses three on other
+pairs. Its AUC advantage is 0.0064 (paired 95\% bootstrap interval
+$[-0.0078,0.0236]$). Omitting response reduces logistic AUC from
+0.9909 to 0.9348.
 
-The SVM, forests and neural networks had test AUCs from 0.978 to 0.994. The random forest on all variables had the highest AUC (0.9936), the
-support vector machine and the neural network on all variables reached an accuracy
-of 0.9688 and an F1 score of 0.9434 at the default threshold, and the neural
-network on the selected variables reached an F1 score of 0.9455 at its
-training-selected threshold. A reference score based on the training recurrence proportion within each
-response category achieved an AUC of 0.9871. The paired difference for the
-full forest relative to this score was 0.0064 (95\% bootstrap interval
-$[-0.0078,0.0236]$). The SVM had the lowest Brier score (0.0243).
-For ridge logistic regression, omitting treatment response reduced AUC
-from 0.9909 to 0.9348. For the two logistic models the paired difference was 0.0561
-(95\% interval $[0.0097,0.1176]$). The records support retrospective
-classification, while prospective prediction requires a defined assessment
-date and follow-up horizon.
+The two-variable score achieves a test AUC of 0.9952 and a Brier score
+of 0.0200. In repeated nested evaluation on the training sample, with
+matching predictor profiles kept together, the full logistic model
+has the lowest mean Brier score of the four reference models.
+The results show how treatment response dominates the ranking and how
+a small number of records can affect the choice between models.
 
-\vspace{1em}
-\noindent\textbf{Keywords:} thyroid cancer; recurrence prediction; machine learning; feature selection
+\medskip
+\noindent\textbf{Keywords}\quad thyroid cancer, recurrence, treatment response, discrimination, calibration
 
 \begingroup
-\setcounter{tocdepth}{1}
-\setstretch{1.16}
-\tableofcontents
+\setcounter{tocdepth}{2}
+\setstretch{1.02}\small
+\clearpage
+\makeatletter
+\section*{Contents}
+\@starttoc{toc}
+\makeatother
 \endgroup
 
 \clearpage
@@ -108,7 +106,7 @@ date and follow-up horizon.
 \par\clearpage
 \endgroup
 \begingroup
-\setstretch{1.12}
+\setstretch{1.18}
 \setlength{\bibsep}{5pt}
 \bibliographystyle{unsrtnat}
 \bibliography{references}

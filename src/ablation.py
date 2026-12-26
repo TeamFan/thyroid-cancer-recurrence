@@ -5,6 +5,11 @@ import pandas as pd
 PENALTIES = np.logspace(-5, -1, 9)
 
 
+def auc_kernel(p, y):
+    diff = p[y, None] - p[~y]
+    return (diff > 0) + .5*(diff == 0)
+
+
 def design(fit, other):
     """Use training levels and moments throughout, including inside each fold."""
     def encode(frame):
@@ -45,15 +50,20 @@ def fit_ridge(x, y, penalty):
     raise ArithmeticError("ridge score equations did not converge")
 
 
-def tuned_scores(fit, hold):
-    """Five stratified folds select the penalty by pooled log loss."""
+def tuned_scores(fit, hold, groups=None):
+    """Select the penalty by pooled log loss on stratified or supplied folds."""
     fit = fit.sort_index()
     y = fit.Recurred.eq("Yes").to_numpy(dtype=float)
-    rng = np.random.default_rng(42)
-    fold = np.empty(len(fit), dtype=int)
-    for label in (0, 1):
-        ids = rng.permutation(np.flatnonzero(y == label))
-        fold[ids] = np.arange(len(ids)) % 5
+    if groups is None:
+        rng = np.random.default_rng(42)
+        fold = np.empty(len(fit),dtype=int)
+        for label in (0,1):
+            ids = rng.permutation(np.flatnonzero(y==label))
+            fold[ids] = np.arange(len(ids)) % 5
+    else:
+        fold = groups.loc[fit.index].to_numpy()
+        if set(fold)!=set(range(5)):
+            raise ValueError("expected five populated inner folds")
     losses = np.zeros(len(PENALTIES))
     for k in range(5):
         keep = fold != k

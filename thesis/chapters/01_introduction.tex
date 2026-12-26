@@ -33,104 +33,125 @@ miss, and how many false alarms does it produce?
 
 \section{Related work}
 
-Research on the prediction of thyroid cancer recurrence has evolved from the
-analysis of classical clinicopathological factors to the broad use of
-machine-learning algorithms. Current work focuses on identifying risk factors,
-building and evaluating prediction models, and integrating new features and data
-modalities.
+\paragraph{Which visit supplies the predictors?}
+An initial recurrence risk category and a subsequent response assessment
+can coexist in a record. They represent different times in a patient's
+care. The American Thyroid Association (ATA) framework assigns initial risk
+using information available around treatment, including the pathological
+findings. A later assessment integrates evidence of the patient's course
+after treatment \cite{haugen2016guidelines}. Tuttle et al.\ examined how
+response in the first two years of follow-up modified initial risk estimates
+\cite{tuttle2010estimating}. This distinction has consequences for the
+interpretation of a prediction model. A patient who develops evidence
+of disease before the visit used to define a predictor has already supplied
+information about the course of the disease. A study of subsequent events
+needs a defined starting date and a rule for handling disease present at
+that date.
 
-\paragraph{Risk factors.} Several studies have confirmed that age, tumour size,
-extrathyroidal extension and lymph-node metastasis are major clinicopathological
-risk factors \cite{li2023risk,guo2014risk}. The extent of nodal metastasis is
-closely related to recurrence: cervical lymph-node involvement, especially
-extensive central or lateral neck metastasis, markedly increases the probability
-of postoperative recurrence \cite{zhou2024ultrasoundbased}. Multifocality,
-aggressive histological variants and vascular invasion are also established risk
-factors \cite{gronlund2021risk,lo2015risk}.
+Structural incomplete response is particularly relevant here. The category
+can include evidence of persistent or recurrent disease
+\cite{haugen2016guidelines}. A score using this field may classify a
+record accurately even if it was unavailable when the initial risk
+assessment was made. A useful reference is the recurrence rate among
+training records with the same response. It measures the discrimination
+available from that field alone. A second reference uses the remaining
+predictors and omits response entirely.
 
-At the molecular level, several genetic markers have been associated with
-recurrence. The prognostic value of the BRAF\textsuperscript{V600E} mutation has
-long been debated: early studies linked it to recurrence and poor outcome, but
-larger analyses showed that, after adjustment for other factors, the mutation alone
-does not significantly increase the recurrence risk of papillary carcinoma
-\cite{li2020impact}. TERT promoter mutations (C228T, C250T) are instead recognized
-as strong adverse prognostic markers: patients with differentiated thyroid cancer
-carrying them have significantly higher recurrence and mortality than wild-type
-patients \cite{bullock2016tert}, and the coexistence of both mutations has a
-synergistic effect that further increases recurrence and mortality
-\cite{furlow2015tert}.
+\paragraph{Tumour extent and nodal involvement.}
+Clinicopathological studies relate recurrence to tumour extent, multifocality
+and lymph-node involvement \cite{guo2014risk,gronlund2021risk}.
+Two patients assigned to the same nodal stage can differ in the extent of
+nodal involvement. In a retrospective cohort of 955 patients with papillary
+thyroid carcinoma, Li et al.\ included the ratio of affected to examined
+nodes in a nomogram, along with age, extranodal extension and treatment
+history. The reported validation AUC was 0.818 \cite{li2023risk}.
+Park and Lee also used the lymph-node ratio in a study of 1,040 patients
+\cite{park2021machine}. The public data used here contain nodal stage
+and a field for adenopathy. They give no counts of examined or involved
+nodes. Stage and adenopathy can therefore carry overlapping information
+without resolving the finer variation in these studies.
 
-\paragraph{Traditional risk assessment.} Recurrence risk is traditionally assessed
-from clinical experience and pathological grading systems, most notably the ATA
-recurrence risk stratification, which assigns patients to low, intermediate or
-high risk from postoperative pathology and the response to initial therapy
-\cite{clark2024predictive}. Nomograms based on regression analysis are also used:
-independent predictors are selected by multivariable logistic or Cox regression,
-each is given a score, and the total score is mapped to an individual recurrence
-probability \cite{li2023risk}. These methods have difficulty with complex
-non-linear relationships and high-dimensional data and cannot fully capture
-interactions between factors.
+\paragraph{Predictor sets and study populations.}
+Wang et al.\ compared classifiers for structural recurrence in 2,244
+patients with papillary thyroid cancer. The reported test AUCs ranged
+from 0.738 for logistic regression to 0.767 for the neural network.
+The random forest achieved 0.766 and the ATA category alone achieved
+0.620 \cite{wang2024development}. All models used the same evaluation
+cohort, which makes the comparison with the simple reference informative.
+A comparison across cohorts would also have to account for case mix,
+observation times and the definition of recurrence.
 
-\paragraph{Machine-learning models.} Machine learning has brought substantial
-progress, and several studies show that it outperforms traditional risk
-stratification. Wang et al.\ studied 2{,}244 patients with papillary thyroid cancer
-and built logistic regression, support vector machine, gradient boosting, random
-forest and neural network models; all reached AUC values above 0.74, clearly better
-than the ATA stratification (AUC 0.62), with the random forest (0.767) and the
-neural network (0.766) performing best \cite{wang2024development}.
-Different algorithms perform differently: Clark et al.\ compared k-nearest
-neighbours, SVM, decision trees, AdaBoost, XGBoost and random forests and found the
-random forest superior in accuracy, precision and recall \cite{clark2024predictive}.
-Park and Lee built decision tree, LightGBM and stacking models for 1{,}040 patients
-with papillary thyroid carcinoma and reported a validation accuracy of 95\% for the
-decision tree versus 93\% for LightGBM and stacking \cite{park2021machine}.
-Borzooei et al.\ compared SVM, k-nearest neighbours, decision trees, random forests
-and neural networks on 383 patients with differentiated thyroid cancer, the dataset
-also used in this thesis, and found SVM and neural networks best, with AUC close to
-0.997 \cite{borzooei2024machine}.
+Predictors obtained from images give another example of why the time
+of measurement matters. Zhou et al.\ combined clinical features with
+measurements extracted from preoperative ultrasound. The combined
+nomogram achieved a validation AUC of 0.885 at three years
+\cite{zhou2024ultrasoundbased}. Its time horizon is part of the
+estimand. With a binary outcome and no event times one cannot reconstruct
+the corresponding three-year risk or identify the records censored before
+year three.
 
-\paragraph{Feature selection.} Feature selection plays a key role in these models,
-and LASSO regression is widely used to identify independent risk factors. Li et
-al.\ applied LASSO to 955 patients with papillary carcinoma and identified four
-high-risk factors (age $\geq 55$ years, extranodal extension, lymph-node ratio
-$>0.5$ and non-initial treatment), building a nomogram with a validation AUC of
-0.818 \cite{li2023risk}. Feature selection also reveals new predictors such as
-the lymph-node ratio: Park and Lee observed that the lymph-node ratio and
-contralateral central lymph-node metastasis appeared repeatedly in all their tree
-models \cite{park2021machine}, and subsequent studies confirmed their predictive
-value \cite{li2023risk,park2021machine}.
+\paragraph{Evidence from the public cohort.}
+Borzooei et al.\ studied 383 patients with differentiated thyroid cancer
+and compared models using the initial risk category, the other clinical
+features and the combined set \cite{borzooei2024machine}. Their support
+vector machine and neural network achieved AUCs close to 0.997 with
+the combined features. Their study allocated 283 patients to training
+and 100 to validation. The present study uses the public tabular release
+\cite{shivaborzooei2023differentiated}. It supplies 16 predictor columns,
+including separate T, N and M fields, and one outcome column.
+A train--test split of 287 and 96 records supports the comparisons here.
+Differences in feature representation and sample allocation preclude
+treating the two studies as a paired experiment.
 
-\paragraph{Multimodal data.} The fusion of several data modalities is another
-recent trend. Zhou et al.\ combined radiomic features of preoperative ultrasound
-with clinicopathological factors in a nomogram predicting the 3-year recurrence
-risk of papillary thyroid carcinoma, reaching a validation AUC of 0.885, clearly
-better than a purely clinical model \cite{zhou2024ultrasoundbased}; subtle texture
-patterns in the ultrasound images, such as heterogeneous calcification and
-irregular margins, carry predictive information.
+\paragraph{What remains to be explained?}
+When a single variable already gives high discrimination, the number
+of positive--negative pairs whose order can improve is small. A more
+flexible rule can rank pairs with the same response more accurately
+while reversing some pairs that the reference ranked correctly.
+The balance determines the overall AUC difference. Within a response
+category the analysis must also account for sparse observations. For
+example, a category with very few recurrences can yield a fitted probability
+of zero in a small training sample. Shrinking fine risk strata towards
+the response-specific mean limits the influence of such small cells.
 
-\paragraph{Studies in China.} As a country with a high incidence of thyroid
-cancer, China has produced many studies in recent years, typically with large
-samples and long follow-up; the study of Li et al., for instance, included nearly a
-thousand patients followed for at least five years \cite{li2023risk}. Chinese
-researchers have also developed explainable machine-learning models based on
-clinical and ultrasound features, for example to predict paratracheal lymph-node
-metastasis in clinically node-negative papillary thyroid cancer
-\cite{chun2024explainable}, and the West China Hospital group found that metabolic
-indicators such as low-density lipoprotein and body-mass index may also be related
-to recurrence \cite{wang2024development}.
+A comparison based only on ranks would overlook calibration. Two sets
+of probabilities can have exactly the same ranking and assign
+substantially different risks to individual records. This matters when
+a threshold is used to classify a patient. I therefore compare the
+empirical AUC, the mean squared probability error and counts of false
+positive and false negative classifications. The comparisons use common
+evaluation records so that uncertainty in a difference reflects the
+dependence of the two fitted scores on those records.
 
-\paragraph{Open challenges.} Despite these results, machine-learning models for
-thyroid cancer recurrence still face several challenges. Most are built on
-single-centre retrospective data without multicentre external validation, which
-creates a risk of overfitting. Studies define recurrence differently (some include
-biochemical recurrence, others only structural recurrence), which makes models hard
-to compare. Finally, although more and more studies include molecular markers and
-radiomic features, the acquisition and processing of such high-dimensional data are
-not yet standardized.
+\begin{table}[H]
+\centering\small
+\caption{The information set determines which recurrence question can be asked.
+The public file supports the last comparison directly.}
+\label{tab:timing}
+\begin{tabularx}{\linewidth}{@{}p{.2\linewidth}XX@{}}
+\toprule
+Assessment & Information available & Outcome of interest \\
+\midrule
+Initial treatment & Pathology, stage and initial risk & First subsequent event during a specified period \\
+Follow-up visit & Initial findings, response and disease status at that visit & New recurrence after a disease-free visit \\
+Completed record & Recorded response and other observed fields & Presence of the recurrence label \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-These differences in cohort definition motivate a within-cohort analysis.
-Chapter~2 introduces the selection and classification methods. Chapter~3
-describes the records, their associations and the training-set selection
-procedure. Chapter~4 fixes a common evaluation protocol and examines the
-errors of each classifier. Chapter~5 compares scores on the same records
-and relates the differences to the timing of the clinical observations.
+Table~\ref{tab:timing} separates the three questions. Consider a record
+with a structural incomplete response and a positive recurrence label.
+It is a positive record for classification. In a follow-up analysis the
+same individual might already have evidence of disease at the intended
+starting date. The eligibility rule and the event date would determine
+whether the person belongs in that risk set. The public file does not
+provide these dates. For this reason the contrast obtained by withholding
+response is an analysis of information content. It cannot reconstruct a
+cohort observed at an earlier decision date.
+
+Chapter~2 describes selection and classification. Chapter~3 examines
+the data, tests marginal associations and selects predictors on the
+training sample. Chapter~4 evaluates the classifiers at fixed and
+training-selected thresholds. Chapter~5 decomposes the ranking differences,
+compares the two-variable score with regularized regression and examines
+sensitivity to the allocation of matching predictor profiles.

@@ -6,45 +6,84 @@
     "Response": {
       "auc": 0.9871175523349437,
       "brier": 0.03265164531841855,
+      "same_count": 40,
+      "same_credit": 20.0,
+      "different_credit": 1819.0,
       "auc_unseen": 0.985663082437276
+    },
+    "ResponseRisk": {
+      "auc": 0.9951690821256038,
+      "brier": 0.019967574778678946,
+      "same_count": 40,
+      "same_credit": 35.0,
+      "different_credit": 1819.0,
+      "auc_unseen": 0.9946236559139785
     },
     "SVM": {
       "auc": 0.9782608695652174,
       "brier": 0.024259142140701868,
+      "same_count": 40,
+      "same_credit": 23.5,
+      "different_credit": 1799.0,
       "auc_unseen": 0.9764038231780168
     },
     "RF16": {
       "auc": 0.9935587761674718,
       "brier": 0.06100587544211744,
+      "same_count": 40,
+      "same_credit": 35.0,
+      "different_credit": 1816.0,
       "auc_unseen": 0.992831541218638
     },
     "RF7": {
       "auc": 0.9911433172302737,
       "brier": 0.05621827224435962,
+      "same_count": 40,
+      "same_credit": 34.5,
+      "different_credit": 1812.0,
       "auc_unseen": 0.9901433691756273
     },
     "ANN16": {
       "auc": 0.9924852388620504,
       "brier": 0.03183444385753129,
+      "same_count": 40,
+      "same_credit": 34.0,
+      "different_credit": 1815.0,
       "auc_unseen": 0.991636798088411
     },
     "ANN7": {
       "auc": 0.9900697799248523,
       "brier": 0.029107249797889024,
+      "same_count": 40,
+      "same_credit": 30.5,
+      "different_credit": 1814.0,
       "auc_unseen": 0.9889486260454002
     },
     "Ridge16": {
       "auc": 0.9908749329039184,
       "brier": 0.02578775562139672,
+      "same_count": 40,
+      "same_credit": 29.0,
+      "different_credit": 1817.0,
       "auc_unseen": 0.9898446833930705
     },
     "Ridge15": {
       "auc": 0.9347826086956522,
       "brier": 0.07851508998628319,
+      "same_count": 40,
+      "same_credit": 25.0,
+      "different_credit": 1716.5,
       "auc_unseen": 0.9286140979689367
     }
   },
   "contrasts": {
+    "ResponseRisk-Response": {
+      "delta": 0.00805152979066015,
+      "interval": [
+        0.0005367686527106841,
+        0.019592055823939858
+      ]
+    },
     "SVM-Response": {
       "delta": -0.008856682769726287,
       "interval": [
@@ -121,6 +160,20 @@
         0.009661835748792313,
         0.11755233494363937
       ]
+    },
+    "ResponseRisk-RF16": {
+      "delta": 0.0016103059581320522,
+      "interval": [
+        -0.006977992485238893,
+        0.012077294685990392
+      ]
+    },
+    "ResponseRisk-Ridge16": {
+      "delta": 0.004294149221685473,
+      "interval": [
+        -0.00026838432635534204,
+        0.014224369296833017
+      ]
     }
   },
   "ridge": {
@@ -174,5 +227,6 @@
         0.3421015220928955
       ]
     }
-  }
+  },
+  "risk_weight": 2.0
 }

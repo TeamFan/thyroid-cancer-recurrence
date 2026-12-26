@@ -5,14 +5,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ablation import tuned_scores
+from ablation import auc_kernel, tuned_scores
+from profiles import folds, choose_weight, rates, WEIGHTS
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def auc_kernel(p, y):
-    diff = p[y, None] - p[~y]
-    return (diff > 0) + .5*(diff == 0)
 
 
 def compare(data, train, test, draws=10000):
@@ -20,8 +16,9 @@ def compare(data, train, test, draws=10000):
     y = hold.Recurred.eq("Yes").to_numpy()
     cols = data.columns.drop("Recurred")
     unseen = ~pd.MultiIndex.from_frame(hold[cols]).isin(pd.MultiIndex.from_frame(fit[cols]))
-    rates = fit.Recurred.eq("Yes").groupby(fit.Response).mean()
-    scores = {"Response": hold.Response.map(rates).to_numpy()}
+    rate = rates(fit, hold)
+    opt = choose_weight(fit, folds(fit,[264,0,0]))
+    scores = {"Response": rate[:,-1], "ResponseRisk": rate[:,opt]}
     results = ROOT / "results"
     for key, name in [("svm", "SVM"), ("random_forest", "RF"), ("ann", "ANN")]:
         obj = json.loads((results / f"{key}.json").read_text())
@@ -46,6 +43,8 @@ def compare(data, train, test, draws=10000):
     def counts(n):
         return rng.multinomial(n, np.full(n, 1/n), size=draws)/n
     pos, neg = counts(y.sum()), counts((~y).sum())
+    response = hold.Response.to_numpy()
+    same = response[y,None]==response[~y]
     rows, boot = {}, {}
     for name, p in scores.items():
         if not np.isfinite(p).all():
@@ -53,14 +52,17 @@ def compare(data, train, test, draws=10000):
         kernel = auc_kernel(p, y)
         boot[name] = ((pos @ kernel)*neg).sum(1)
         rows[name] = dict(auc=kernel.mean(), brier=((p-y)**2).mean(),
+                          same_count=int(same.sum()), same_credit=kernel[same].sum(),
+                          different_credit=kernel[~same].sum(),
                           auc_unseen=auc_kernel(p[unseen], y[unseen]).mean())
     contrasts = {}
     for a, b in [(k, "Response") for k in scores if k != "Response"] + [
-            ("RF16", "RF7"), ("ANN16", "ANN7"), ("RF16", "SVM"), ("Ridge16", "Ridge15")]:
+            ("RF16", "RF7"), ("ANN16", "ANN7"), ("RF16", "SVM"), ("Ridge16", "Ridge15"), ("ResponseRisk", "RF16"), ("ResponseRisk", "Ridge16")]:
         contrasts[a+"-"+b] = dict(delta=rows[a]["auc"]-rows[b]["auc"],
                                     interval=np.quantile(boot[a]-boot[b], [.025, .975]).tolist())
     return dict(n=len(y), unseen=int(unseen.sum()), unseen_events=int(y[unseen].sum()),
-                scores=rows, contrasts=contrasts, ridge=tuning)
+                scores=rows, contrasts=contrasts, ridge=tuning,
+                risk_weight=float(WEIGHTS[opt]) if np.isfinite(WEIGHTS[opt]) else "pooled")
 
 
 if __name__ == "__main__":

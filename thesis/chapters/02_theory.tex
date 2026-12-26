@@ -2,17 +2,18 @@
 
 \section{Feature selection methods}
 
-Feature selection aims to choose, from the original features, the most relevant
-and informative subset, in order to improve model performance and reduce
-computational cost. It alleviates the curse of dimensionality and improves the
-generalization ability, interpretability and training efficiency of models
-\cite{chandrashekar2014survey}.
+The 16 clinical fields in this study represent more than 16 fitted
+coefficients once categorical predictors are encoded. For example,
+one nodal-stage variable supplies a block of indicators. Selecting an
+individual indicator and retaining its entire clinical variable are
+different decisions. In this thesis the unit of selection is the original
+field. Its selection frequency counts the resamples in which at least
+one encoded coefficient is nonzero.
 
-According to how the selection interacts with the learning algorithm, feature
-selection methods fall into three classes: filter, wrapper and embedded methods.
-They differ in their evaluation criteria, computational cost and treatment of
-feature interactions; Table~\ref{tab:feature_selection_compare} summarizes their
-main characteristics.
+Filter, wrapper and embedded methods differ in where the outcome and
+the prediction algorithm enter the selection step
+\cite{chandrashekar2014survey}. Table~\ref{tab:feature_selection_compare}
+summarizes their computational and statistical trade-offs.
 
 \begin{table}[htbp]
   \centering
@@ -64,13 +65,15 @@ separately. Common scores are:
   \item \emph{Information gain}, the reduction of uncertainty about the target
   after observing the feature, $IG(Y|X) = H(Y) - H(Y|X)$, where $H(Y)$ is the
   entropy of the target and $H(Y|X)$ its conditional entropy given $X$.
+  This gain is exactly the mutual information when the same empirical
+  distribution and logarithm are used.
   \item The \emph{chi-square statistic}, which tests the independence of a feature
   and the class,
   \begin{equation}
     \chi^2(X, Y) = \sum_{i=1}^{n}\sum_{j=1}^{m}\frac{(O_{ij} - E_{ij})^2}{E_{ij}},
   \end{equation}
   where $O_{ij}$ are observed and $E_{ij}$ expected frequencies under independence;
-  large values indicate a significant dependence.
+  the upper tail under independence measures evidence against that hypothesis.
   \item The \emph{Fisher score}, which measures how well a feature separates two
   classes,
   \begin{equation}
@@ -153,16 +156,16 @@ where $\lambda > 0$ is the regularization strength and $\Omega$ the penalty.
   \begin{equation}
     \min_{w}\ \frac{1}{2n}\|y - Xw\|_2^2 + \lambda\|w\|_1,
   \end{equation}
-  and more coefficients become zero as $\lambda$ increases.
+  where the penalty encourages sparsity. For correlated columns
+  an individual variable can enter and leave the active set along the path.
   \item \emph{L2 regularization (ridge)} uses $\Omega(w) = \|w\|_2^2$. It shrinks
   all weights smoothly but rarely sets them exactly to zero \cite{hoerl1970ridge};
   the L2 ball is smooth, so the optimum is usually not on an axis. Ridge regression,
   \begin{equation}
     \min_{w}\ \frac{1}{2n}\|y - Xw\|_2^2 + \lambda\|w\|_2^2,
   \end{equation}
-  stabilizes the estimates and tends to give similar weights to correlated
-  features instead of picking one of them, which makes it more stable under
-  multicollinearity but does not produce sparse solutions.
+  assigns equal weights to identical columns at the unique penalized optimum.
+  Near-collinear standardized predictors also tend to receive similar weights.
   \item The \emph{elastic net} combines both penalties,
   $\Omega(w) = \alpha\|w\|_1 + (1-\alpha)\|w\|_2^2$ with $\alpha\in[0,1]$
   \cite{zou2005regularization}:
@@ -218,25 +221,25 @@ chosen model, which limits the generality of the results.
 
 \section{Prediction algorithms}
 
-Machine learning, a branch of artificial intelligence, simulates human learning
-from data so as to improve the performance of a task progressively: instead of
-following preset rules, the system learns from experience (data) to make
-predictions on unseen cases. Depending on how the algorithm learns, several
-paradigms are distinguished.
+Let $Y\in\{0,1\}$ be the recurrence indicator and let $X$ contain the
+predictors available at a specified assessment. For a fitted score $s$,
+the ranking criterion is the probability that a randomly sampled record
+with $Y=1$ receives a higher score than an independently drawn record with
+$Y=0$, plus half the probability of equality. A strictly increasing
+transformation preserves this criterion. Turning a score into a probability
+is a separate statistical problem.
 
-\emph{Supervised learning}, the most widely used, trains a model on labelled data,
-where each training example comes with the correct output. By learning the mapping
-between inputs and labels the model generalizes to classification (e.g.\ spam
-detection) or regression (e.g.\ house prices) tasks, adjusting its parameters under
-the guidance of the known answers in order to predict new data accurately.
-\emph{Unsupervised learning} deals with unlabelled data and discovers structure on
-its own, for example by clustering similar points or by reducing the dimension to
-latent factors. \emph{Reinforcement learning} involves an agent interacting with an
-environment and learning by trial and error from rewards and penalties so as to
-maximize the long-term cumulative return. Other paradigms exist, such as
-semi-supervised learning, but these three form the basic framework. The rest of
-this thesis concentrates on supervised learning and describes support vector
-machines, random forests and artificial neural networks.
+Suppose $p(x)=\Pr(Y=1\mid X=x)$ and a model assigns probability $q$ at $x$.
+Its expected squared error at that point satisfies
+\[
+ \mathbb E[(Y-q)^2\mid X=x]=p(x)(1-p(x))+(q-p(x))^2.
+\]
+The first term reflects outcome variability within that predictor profile.
+The second is minimized at $q=p(x)$. This identity motivates the Brier
+score used in Chapter~5. Finally a threshold translates the probability
+into a decision and fixes a trade-off between the two types of error.
+The three algorithms differ in how their scores are constructed and in
+how those scores are mapped to probabilities.
 
 \subsection{Support vector machines}
 
@@ -277,8 +280,8 @@ A large $C$ penalizes errors heavily and may shrink the margin; a small $C$
 tolerates more errors in exchange for a wider margin.
 
 Introducing Lagrange multipliers $\alpha_i \ge 0$ gives the dual problem
-\cite{burges1998tutorial}, whose number of variables depends on $N$ rather than on
-$d$ and which is well suited to kernels:
+\cite{burges1998tutorial}, with one variable for each of the $N$ records.
+All dependence on the features enters through inner products.
 \begin{equation}
 \label{eq:svm_dual}
 \begin{aligned}
@@ -321,8 +324,8 @@ where $b$ is computed from any support vector with $0 < \alpha_i < C$
   $\gamma,r\ge0$ and integer degree $q\ge1$;
   \item Gaussian radial basis function (RBF):
   $K(x_i, x_j) = \exp(-\gamma \|x_i - x_j\|^2)$, where $\gamma > 0$ controls the
-  width; it corresponds to an infinite-dimensional feature space and handles
-  complex non-linear relations well;
+  width. Its feature space is infinite-dimensional on a continuous domain
+  and larger values of $\gamma$ give more localized similarities,
   \item sigmoid: $K(x_i, x_j) = \tanh(\gamma\, x_i \cdot x_j + r)$.
 \end{itemize}
 The dual is a concave maximization problem for a positive semidefinite
@@ -339,14 +342,14 @@ different trees to choose the same splits \cite{breiman2001random}.
 \paragraph{Tree construction.} Each tree is grown by binary recursive
 partitioning, similar to classification and regression trees
 \cite{breiman2001random,cutler2012random}. Starting from the root, which contains all
-training samples, the algorithm searches at every node for the feature and split
+training observations in one bootstrap sample, each node searches for a split
 point that divide the data into two children that are as ``pure'' as possible,
 i.e.\ whose samples mostly belong to one class or have similar target values. The
 procedure is repeated recursively until a stopping rule is met: too few samples in
 the node, a pure node, a maximum depth, or no significant improvement from further
 splitting \cite{cutler2012random}. In the standard algorithm trees are grown to
 maximal depth without pruning to keep their bias low \cite{breiman2001random};
-individual trees then overfit, which the ensemble compensates.
+the regularized forests in Chapter~4 also limit the depth and leaf size.
 
 The split is chosen by the largest decrease in an impurity measure. For
 classification the common measures are:
@@ -400,18 +403,21 @@ own growth path, forces the exploration of different feature combinations, reduc
 the dependence on a few dominant features, and helps to detect features that are
 predictive only in combination \cite{breiman2001random}.
 
-\paragraph{Aggregation.} Once the $M$ trees $\{h(\mathbf{x}, \Theta_k)\}_{k=1}^M$ are
-built ($\Theta_k$ collects the randomness of tree $k$: its bootstrap sample and the
-feature subsets used at its nodes), the prediction for a new input $\mathbf{x}$ is
-obtained by majority vote for classification \cite{breiman2001random},
+\paragraph{Aggregation.}
+For discrete predictions from $M$ trees, a common decision rule gives
+each tree one vote \cite{breiman2001random}. The implementation in
+Chapter~4 averages the estimated class proportions in the terminal leaves.
+Write $L_k(x)$ for the training indices reaching the same leaf as $x$ in
+tree $k$, and $w_{ik}$ for the class weight times the bootstrap multiplicity
+of observation $i$. The recurrence score is
 \begin{equation}
-  \hat{f}_{RF}(\mathbf{x}) = \underset{j \in \mathcal{Y}}{\operatorname{argmax}} \sum_{k=1}^{M} \mathbb{I}\big(h(\mathbf{x}, \Theta_k) = j\big),
+ \hat p(x)=\frac{1}{M}\sum_{k=1}^M
+ \frac{\sum_{i\in L_k(x)}w_{ik}y_i}{\sum_{i\in L_k(x)}w_{ik}} .
 \end{equation}
-and by averaging for regression \cite{cutler2012random},
-$\hat{f}_{RF}(\mathbf{x}) = \frac{1}{M} \sum_{k} h(\mathbf{x}, \Theta_k)$. Combining
-many diverse (thanks to bagging and feature randomization) and individually
-accurate trees smooths out the bias and variance of single models and yields
-predictions that are more accurate and robust than those of any single tree.
+A leaf with proportion 0.51 and one with proportion 0.99 make equal
+votes at threshold 0.5 but different contributions to this mean.
+Class weighting also changes the relative influence of the two outcomes
+in a leaf, which makes probability error informative alongside AUC.
 
 \subsection{Artificial neural networks}
 

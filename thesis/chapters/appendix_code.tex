@@ -1,9 +1,8 @@
 \chapter{Reproducibility}
 \label{app:code}
 
-All results of this thesis are produced by the Python code in the \texttt{src/}
-folder of the accompanying repository; every random component is seeded, and the
-complete analysis runs in about two minutes on a laptop:
+The analysis reads \texttt{data/Thyroid\_Diff.csv}. Run the following
+commands from the project directory.
 \begin{verbatim}
 pip install -r requirements.txt
 python src/run_all.py
@@ -17,12 +16,14 @@ python src/run_all.py
   \midrule
   \texttt{eda.py} & Table~\ref{tab:descriptive}, Figures~\ref{fig:age_distribution}--\ref{fig:recurrence_by_clinical} \\
   \texttt{statistical\_tests.py} & Tables~\ref{tab:univariate}--\ref{tab:gvif}, Figure~\ref{fig:association_matrix} \\
+  \texttt{conditional\_tests.py} & exact conditional tails and Holm adjustment in Table~\ref{tab:univariate} \\
   \texttt{feature\_selection.py} & Algorithm~\ref{alg:feature_selection}, Figures~\ref{fig:selection_probability} and~\ref{fig:rf_importance} \\
   \texttt{svm.py} & Section~\ref{sec:svm_model} \\
   \texttt{random\_forest.py} & Section~\ref{sec:rf_model} \\
   \texttt{ann.py} & Section~\ref{sec:ann_model} \\
   \texttt{compare\_models.py} & Table~\ref{tab:model_comparison}, Figure~\ref{fig:roc_comparison} \\
   \texttt{paired.py} & paired contrasts and profile overlap in Table~\ref{tab:increment} \\
+  \texttt{profiles.py} & grouped evaluation in Table~\ref{tab:profiles} \\
   \texttt{ablation.py} & paired logistic fits in Section~\ref{sec:ablation} \\
   \texttt{common.py}, \texttt{evaluation.py} & data handling, split, metrics and the protocol of Section~\ref{sec:protocol} \\
   \bottomrule
