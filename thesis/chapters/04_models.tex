@@ -275,14 +275,14 @@ threshold is 0.60: on the test set it removes four of the five false alarms
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\linewidth]{rf_all_confusion.png}
-  \begin{subfigure}{0.43\linewidth}
+  \includegraphics[width=0.74\linewidth]{rf_all_confusion.png}
+  \begin{subfigure}{0.38\linewidth}
     \includegraphics[width=\linewidth]{rf_all_roc.png}
-  \end{subfigure}\hfill
-  \begin{subfigure}{0.55\linewidth}
+  \end{subfigure}\hspace{.02\linewidth}
+  \begin{subfigure}{0.49\linewidth}
     \includegraphics[width=\linewidth]{rf_all_threshold.png}
   \end{subfigure}
-  \caption{Random forest on all features: test confusion matrices at 0.5 and at the training-selected threshold 0.60 (top), ROC curves (bottom left) and threshold selection on the training set (bottom right).}
+  \caption{Full forest. Test predictions at 0.50 and 0.60 (top), ROC curves (left) and training threshold selection (right).}
   \label{fig:rf_all}
 \end{figure}
 
