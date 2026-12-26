@@ -11,3 +11,14 @@ __pycache__/
 *.bbl
 *.blg
 *.synctex.gz
+
+# LaTeX intermediates
+*.fls
+*.fdb_latexmk
+
+# Exploratory charts outside the thesis
+/results/figures/ann_all_roc.png
+/results/figures/ann_selected_roc.png
+/results/figures/recurrence_by_adenopathy.png
+/results/figures/recurrence_by_thyroid_function.png
+/results/figures/rf_selected_threshold.png
