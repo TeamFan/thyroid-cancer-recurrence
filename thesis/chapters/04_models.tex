@@ -13,7 +13,11 @@ Section~\ref{subsec:feature_selection}.
 \section{Evaluation protocol}
 \label{sec:protocol}
 
-All models share the same protocol.
+The held-out evaluation uses a common split. The feature list is fixed using
+the training split before the cross-validation folds are formed. The SVM
+search also reuses these folds. Cross-validation scores therefore describe
+model selection within the training set. A nested estimate of the full
+selection procedure would require repeating these steps within each outer fold.
 \begin{enumerate}[label=(\arabic*)]
   \item \textbf{Data split.} The stratified split of Section~\ref{sec:data_preprocessing}
   is used: 287 training patients (81 recurrences) and 96 test patients
@@ -249,8 +253,7 @@ later recurrence.
 reaches a training accuracy of 0.9373 and AUC of 0.9853, an out-of-bag accuracy of
 0.9094, a cross-validated AUC of $0.9823 \pm 0.0136$, and on the test set an accuracy
 of 0.9375 (95\% CI 0.885--0.979), an AUC of 0.9936 (0.980--1.000) and an F1 score of
-0.8966 (0.800--0.967). Test performance is as good as training performance, showing
-no overfitting, which can be attributed to the strong regularization of the trees.
+0.8966 (0.800--0.967). Training and test accuracy differ by 0.0002 on this split.
 
 \begin{table}[H]
   \centering

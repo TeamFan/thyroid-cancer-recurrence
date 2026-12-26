@@ -90,43 +90,57 @@ curves.
   \label{fig:roc_comparison}
 \end{figure}
 
-\begin{itemize}
-  \item \textbf{All models discriminate recurrence very well.} Test AUC ranges from
-  0.978 to 0.994 and cross-validated AUC from 0.979 to 0.986.
-  \item \textbf{AUC.} The random forest on all features has the highest test AUC
-  (0.9936), and the forest and the networks are all above 0.99. The SVM has the
-  highest cross-validated AUC (0.9863) but the lowest test AUC (0.9783): the ranking
-  of the models changes between cross-validation and the test set, a sign that their
-  differences are at the level of the estimation noise.
-  \item \textbf{Accuracy and F1 at 0.5.} The SVM and the network on all features make
-  three errors out of 96 (accuracy 0.9688, F1 0.9434); the forests make six errors,
-  mostly false alarms, because their balanced class weights favour sensitivity.
-  \item \textbf{Selected thresholds.} Thresholds chosen on training data improve the
-  test F1 score of the network on the selected features (0.8800 $\to$ 0.9455) and
-  slightly that of the full forest, but worsen it for the SVM and the network on all
-  features. Threshold tuning is therefore not uniformly beneficial; in the original
-  version of this work the thresholds were tuned on the test set itself, which made
-  the gains look systematic and larger.
-  \item \textbf{Uncertainty.} The 95\% confidence intervals of all test metrics overlap
-  widely: with 96 test patients, the AUC of the best and worst model cannot be
-  distinguished, and the F1 intervals span about 0.15. No model is significantly
-  better than another.
-  \item \textbf{Feature selection.} Models using the seven selected variables perform
-  as well as those using all sixteen, which supports the clinical value of the
-  compact variable set.
-  \item \textbf{Generalization.} Training and test performance are close for all
-  models (Chapter~\ref{chap:models}), indicating that the regularization (soft margin,
-  shallow pruned trees, dropout, L2 penalty and early stopping) controls
-  overfitting.
-\end{itemize}
+At the default threshold, the SVM and the full network each make three
+errors in 96 records. The two forests each make six. Moving to the threshold
+selected within training increases F1 for the seven-variable network from
+0.8800 to 0.9455 and decreases it for the SVM from 0.9434 to 0.9091.
+These differences concern a particular decision rule. Ranking and
+probability accuracy address separate questions.
 
-In summary, all three algorithms reach a very high level of performance on this
-dataset. If a single model had to be chosen, the random forest on all features offers
-the best and most stable discrimination (highest test AUC with the narrowest
-interval) and intrinsic interpretability, while the SVM and the neural network give
-the fewest errors at the default threshold; a model on the seven selected variables
-would be the simplest to deploy. A larger, external test cohort would be needed to
-separate the models reliably.
+\subsection{Incremental discrimination beyond treatment response}
+\label{sec:paired}
+For a reference prediction I assign each test record the proportion of
+recurrences among training records in its response category. This isolates
+the information in a single follow-up measurement. For predicted score
+$p_i$ and outcome $y_i$, the Brier score is $n^{-1}\sum_i(p_i-y_i)^2$.
+It penalizes inaccurate probabilities even if their order is correct.
+The AUC counts concordant positive--negative pairs, awarding half credit
+for a tie. This convention matters for the four-level reference score.
+
+\begin{table}[H]
+\centering\small
+\caption{Comparison on 96 held-out records. The contrast subtracts the
+response-only AUC. The final column excludes seven test records whose 16
+predictors also occur in training.}
+\label{tab:increment}
+\begin{tabular}{@{}lrrcr@{}}
+\toprule
+Model & AUC & Brier & AUC difference (95\% interval) & AUC, $n=89$ \\
+\midrule
+Response only & .9871 & .0327 & --- & .9857 \\
+SVM, 7 & .9783 & .0243 & $-.0089\;[-.0443,.0129]$ & .9764 \\
+Forest, 16 & .9936 & .0610 & $.0064\;[-.0078,.0236]$ & .9928 \\
+Forest, 7 & .9911 & .0562 & $.0040\;[-.0118,.0217]$ & .9901 \\
+Network, 16 & .9925 & .0318 & $.0054\;[-.0086,.0223]$ & .9916 \\
+Network, 7 & .9901 & .0291 & $.0030\;[-.0091,.0177]$ & .9889 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+I drew 10,000 stratified bootstrap samples, resampling the 27 positive
+and 69 negative records separately and using the same indices for every
+score. The 2.5th and 97.5th percentiles of each paired difference give
+pointwise intervals conditional on the fitted models. The intervals omit
+variation from refitting, tuning and repeating the train--test split.
+
+The full forest ranks the records most accurately, yet its Brier score
+is nearly twice that of the response reference. Its class weights change
+the influence of the two outcomes during fitting. The SVM has the lowest
+Brier score despite ranking last by AUC. Each AUC contrast with the
+reference spans zero. Comparing the full and reduced feature sets gives
+a difference of 0.0024 for both the forest and network, with intervals
+$[-0.0048,0.0118]$ and $[-0.0081,0.0145]$, respectively. These data leave
+room for both a gain and a loss from reducing the predictor set.
 
 \section{Comparison with existing studies}
 \label{sec:comparison_with_existing_research}
@@ -158,34 +172,21 @@ larger, more heterogeneous cohorts \cite{wang2024development}.
 \section{Limitations}
 \label{sec:limitations}
 
-\begin{itemize}
-  \item \textbf{Single, small dataset.} The data comprise 383 patients from a single
-  cohort and do not cover different regions, healthcare settings or ethnic groups.
-  The test set contains only 96 patients and 27 recurrences, so the test metrics have
-  wide confidence intervals and cannot separate the models. Validation in larger,
-  multicentre, prospective cohorts is needed.
-  \item \textbf{Duplicate records.} The dataset contains 19 rows identical to another
-  row. They may correspond to distinct patients with the same characteristics, but if
-  they are duplicated records, copies falling into both the training and the test set
-  would make the test results slightly optimistic.
-  \item \textbf{Limited clinical features.} The dataset contains neither molecular
-  markers (e.g.\ BRAF or TERT mutations) nor imaging features, which limits the
-  insight into the mechanisms of recurrence.
-  \item \textbf{No longitudinal data.} Dynamic follow-up measurements such as the
-  evolution of thyroglobulin levels are not available, although they are important
-  for predicting late recurrence.
-  \item \textbf{Response to treatment as a predictor.} The strongest predictor, the
-  response to initial treatment, is only known after the initial therapy and
-  follow-up assessment; the models therefore estimate recurrence risk at that stage,
-  not at diagnosis.
-  \item \textbf{Interpretability.} Models such as the RBF SVM and the neural network
-  are ``black boxes'' whose decisions are not transparent, which can limit clinicians'
-  understanding of and trust in their predictions.
-  \item \textbf{No external validation.} Internal cross-validation and a held-out test
-  set come from the same dataset; the true generalization and clinical usefulness of
-  the models can only be established on fully independent cohorts with different
-  populations and clinical practices.
-\end{itemize}
+The cohort contains 19 rows duplicating a complete record. Seven held-out
+rows share their entire predictor profile with at least one training row.
+All seven are negative. Removing them leaves 27 events among 89 records
+and changes each AUC by less than 0.002 (Table~\ref{tab:increment}).
+Identical categorical profiles can belong to different people. Patient
+identifiers would allow a patient-level split and a direct check of repeated
+records.
+
+Treatment response becomes available during follow-up. The file does
+not establish a common prediction date, the ordering of each assessment
+relative to recurrence, or a fixed period at risk. An evaluation at diagnosis
+would need baseline predictors alone. A follow-up study could define a
+landmark visit, exclude earlier events and measure subsequent recurrence
+over a fixed horizon. A separate cohort would then allow estimation of
+calibration and decision performance across settings.
 
 \section{Conclusion}
 
@@ -194,10 +195,9 @@ thyroid cancer and built machine-learning models to predict it. Univariate and
 multivariable analyses consistently identify the response to initial treatment, the
 ATA risk category and the nodal and tumour stage as the main determinants of
 recurrence, and a bootstrap-stabilized L1 logistic regression reduces the sixteen
-candidate variables to seven core predictors without loss of predictive performance.
-Support vector machines, random forests and neural networks all predict recurrence
-with excellent discrimination (test AUC 0.978--0.994) and high accuracy, with no
-statistically distinguishable differences between them on the available test set.
-These results support the use of machine learning to individualize the follow-up of
-thyroid cancer patients, provided that the models are validated on independent
-cohorts.
+candidate variables to seven predictors. The response-only score already
+ranks most positive records above negative ones. The strongest multivariable
+ranking comes from the full forest, while the SVM yields the smallest
+mean squared probability error. The principal open question is how much
+information the additional predictors contribute when every assessment
+precedes a clearly dated outcome.

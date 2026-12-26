@@ -1,7 +1,7 @@
 # Factor Analysis and Prediction of Thyroid Cancer Recurrence
 
 Undergraduate thesis (B.Sc. Information and Computing Science, Southwest Petroleum
-University, 2025, supervised by Prof. Bin Zhou), English edition.
+University, 2025, supervised by Prof. Bin Zhou).
 
 The project identifies the factors associated with the recurrence of
 differentiated thyroid cancer and predicts recurrence with support vector machines,
@@ -33,6 +33,7 @@ cd thesis && latexmk -pdf main.tex   # or: tectonic main.tex
 | `random_forest.py` | Strongly regularized forest on all and on the selected features |
 | `ann.py` | One-hidden-layer network (PyTorch): 37 ReLU units, dropout 0.5, L2, Adam, early stopping |
 | `compare_models.py` | Test-set comparison table and ROC curves |
+| `paired.py` | Response benchmark, paired AUC contrasts, Brier scores and profile overlap |
 
 **Protocol.** Stratified 75/25 split (287 / 96 patients); every choice — selected
 features, hyper-parameters and the decision threshold — is made on the training set
@@ -56,5 +57,10 @@ the pipeline is deterministic.
 | Neural network, 16 features | 0.992 | 0.969 | 0.943 | 0.881 (0.25) |
 | Neural network, 7 features | 0.990 | 0.938 | 0.880 | 0.945 (0.45) |
 
-All models discriminate recurrence very well; their confidence intervals overlap, so
-no model is significantly better on a test set of this size.
+The training recurrence rate within each treatment-response category gives
+a reference AUC of 0.9871. The full forest gains 0.0064 in AUC (paired
+95% bootstrap interval −0.0078 to 0.0236). The seven-variable SVM has the
+lowest Brier score (0.0243). Seven test records match a training profile
+on all 16 predictors. Excluding them changes each AUC by less than 0.002.
+The timing of response assessment limits interpretation to retrospective
+classification in this cohort.
