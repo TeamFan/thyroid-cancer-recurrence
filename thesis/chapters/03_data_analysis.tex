@@ -1,6 +1,6 @@
-\chapter{Data processing and analysis of recurrence factors}
+\chapter{Predictors of recurrence in the study cohort}
 
-\section{Dataset and preprocessing}
+\section{Preparation of the clinical records}
 
 The data come from the \emph{Differentiated Thyroid Cancer Recurrence} dataset of the
 UCI Machine Learning Repository \cite{shivaborzooei2023differentiated}, collected for
@@ -40,7 +40,7 @@ Table~\ref{tab:descriptive} summarizes the variables.
   \end{tabular}
 \end{table}
 
-\subsection{Distributions}
+\subsection{Distributions of the recorded variables}
 
 Figures~\ref{fig:age_distribution} and \ref{fig:gender_counts} show the distribution
 of age, sex and recurrence:
@@ -73,7 +73,7 @@ The ages of men and women differ: neither group is normally distributed
 differ (Levene $p = 0.009$), so a Mann--Whitney U test was used. It shows that men
 are older than women (mean 46.8 versus 39.5 years, $p = 1.33\times10^{-3}$).
 
-\subsection{Record quality and preprocessing}
+\subsection{Preparation of model inputs}
 \label{sec:data_preprocessing}
 
 None of the 17 variables has missing values, which is uncommon for clinical data;
@@ -97,14 +97,14 @@ in a contingency-table analysis (Section~\ref{subsec:multicollinearity}), age is
 grouped into bands of ten years (below 20, 20--29, \dots, 70 and above). The models
 use age as a continuous variable.
 
-\paragraph{Training and test sets.} All modelling uses one stratified split into a
+\paragraph{Allocation of records to the test set.} All modelling uses one stratified split into a
 training set of 287 patients (75\%) and a test set of 96 patients (25\%), each with
 the same recurrence rate (81 and 27 recurrences respectively). Feature selection,
 hyper-parameter tuning and threshold selection use the training set only.
 
-\section{Analysis of factors associated with recurrence}
+\section{Associations with observed recurrence}
 
-\subsection{Univariate analysis}
+\subsection{Univariate comparisons by recurrence status}
 
 We first examine the relation between each variable and recurrence.
 Figures~\ref{fig:recurrence_by_gender_smoking} and~\ref{fig:recurrence_by_clinical}
@@ -122,12 +122,12 @@ show the number of patients with and without recurrence for several factors.
   \label{fig:recurrence_by_gender_smoking}
 \end{figure}
 
-\paragraph{Sex and recurrence.} Among women, 66 of 312 (21.2\%) had a recurrence;
+\paragraph{Differences by sex.} Among women, 66 of 312 (21.2\%) had a recurrence;
 among men, 42 of 71 (59.2\%) (Table~\ref{tab:gender_recurrence}). The null hypothesis
 $H_0$ that recurrence does not depend on sex is rejected by the chi-square test
 ($\chi^2 = 39.40$, $p = 3.46\times10^{-10}$).
 
-\paragraph{Smoking and recurrence.} Among non-smokers, 75 of 334 (22.5\%) had a
+\paragraph{Recurrence by smoking status.} Among non-smokers, 75 of 334 (22.5\%) had a
 recurrence, against 33 of 49 (67.3\%) among smokers
 (Table~\ref{tab:smoking_recurrence}); independence is again rejected
 ($\chi^2 = 40.34$, $p = 2.13\times10^{-10}$).
@@ -182,7 +182,7 @@ recurrence, against 33 of 49 (67.3\%) among smokers
   \label{fig:recurrence_by_clinical}
 \end{figure}
 
-\paragraph{Sparse categories and simultaneous inference.}
+\paragraph{Multiple comparisons with sparse categories.}
 Several fields have rare levels. A radiotherapy history occurs in only
 seven records. Under independence its expected number of recurrences is
 $7\times108/383=1.97$. The large-sample reference distribution for the
@@ -286,7 +286,7 @@ $\exp(-1.296)=0.27$. Its approximate 95\% Wald interval
 $\exp(-1.296\pm1.96\times0.874)=[0.05,1.52]$ spans one. The data leave
 substantial uncertainty about the interaction on the log-odds scale.
 
-\subsection{Associations between predictors and multicollinearity}
+\subsection{Dependence among predictors}
 \label{subsec:multicollinearity}
 
 Clinical stage summarizes information also present in the component
@@ -381,10 +381,10 @@ equivalent of $245.52^{1/6}=2.50$. The comparison illustrates why the
 dimension of each block matters. I retain all fields for the subsequent
 selection step and assess how often they enter a penalized fit.
 
-\subsection{Feature selection with bootstrap-stabilized L1 logistic regression}
+\subsection{Stability of variable selection across bootstrap samples}
 \label{subsec:feature_selection}
 
-\paragraph{L1-regularized logistic regression.} Logistic regression models the
+\paragraph{Penalized logistic regression.} Logistic regression models the
 probability of recurrence $\pi = P(Y=1\mid X)$ through the sigmoid function
 $\sigma(z) = 1/(1 + e^{-z})$ of a linear predictor
 $z = \beta_0 + \sum_{j=1}^{p}\beta_j x_j$, i.e.\
@@ -481,7 +481,7 @@ They would be optimistic measures of performance on new records.
 The repeated evaluation in Section~\ref{sec:grouped} groups matching
 predictor profiles and fits its reference models in separate training folds.
 
-\paragraph{Results.} Figure~\ref{fig:selection_probability} shows the selection
+\paragraph{Selection frequencies.} Figure~\ref{fig:selection_probability} shows the selection
 probabilities over the $B = 1000$ resamples of the training set.
 \begin{itemize}
   \item Treatment response is selected in every resample ($\hat\pi = 1.00$) and the
@@ -509,8 +509,7 @@ small conditional contribution once the other variables are known, possibly
 amplified by the any-level rule for this five-level variable; its role in the models
 is examined again in Chapter~\ref{chap:results_analysis}.
 
-
-\paragraph{Sensitivity to the selection cutoff.}
+\paragraph{Sensitivity to the frequency cutoff.}
 With 1,000 resamples, the strict rule $\hat\pi_j>0.70$ requires 701
 selections. Adenopathy enters 691 fits, ten fewer than the cutoff requires.
 Its Monte Carlo standard error is

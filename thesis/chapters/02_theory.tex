@@ -1,6 +1,6 @@
-\chapter{Theoretical background}
+\chapter{Methods for predicting recurrence}
 
-\section{Feature selection methods}
+\section{Feature selection for classification}
 
 The 16 clinical fields in this study represent more than 16 fitted
 coefficients once categorical predictors are encoded. For example,
@@ -49,8 +49,7 @@ first screening. The general procedure has three steps: compute the chosen score
 for every feature, rank the features, and keep the features whose score exceeds a
 threshold (or the top $k$). Filters can be univariate or multivariate.
 
-\paragraph{Univariate filters} ignore interactions and evaluate each feature
-separately. Common scores are:
+\paragraph{Univariate filters.} Each feature is scored in isolation. Common choices include
 \begin{enumerate}[label=(\arabic*)]
   \item \emph{Correlation coefficients}, which measure linear dependence: Pearson's
   coefficient for continuous features and the point-biserial coefficient for a
@@ -83,7 +82,7 @@ separately. Common scores are:
   feature $i$ in class $k$.
 \end{enumerate}
 
-\paragraph{Multivariate filters} take relations between features into account,
+\paragraph{Multivariate filters.} These methods account for dependence across features,
 identifying redundant features and keeping complementary ones. The minimum
 redundancy maximum relevance (mRMR) algorithm \cite{peng2005feature}, for example,
 balances relevance and redundancy through the criterion
@@ -211,7 +210,7 @@ frequency with which a field enters a penalized logistic model across
 bootstrap samples. The forest importances describe how the fitted
 classifier partitions those records.
 
-\section{Prediction algorithms}
+\section{Classification of recurrence status}
 
 Let $Y\in\{0,1\}$ be the recurrence indicator and let $X$ contain the
 predictors available at a specified assessment. For a fitted score $s$,
@@ -342,7 +341,7 @@ subspace method draws a subset of predictors for a whole tree
 each node. A field excluded at the root can therefore enter further
 down the same tree.
 
-\paragraph{Balanced draws.}
+\paragraph{Balanced bootstrap samples.}
 The training set has $n_1=81$ recurrences and $n_0=206$ other records.
 For a training subset of size $n$, write $n_c$ for the number of records
 of class $c$. In the
@@ -359,7 +358,7 @@ tree is $(1-\pi_i)^n$. In the full training set this probability is
 about 0.17 for a recurrence and 0.50 for a non-recurrence. Consequently
 the out-of-bag score for a recurrence usually averages fewer trees.
 
-\paragraph{Splits and pruning.}
+\paragraph{Construction of individual trees.}
 For a node $t$, let $N_t$ be the sum of the multiplicities $B_{ik}$
 over records at that node and let $p_t$ be their recurrence proportion,
 counting each copy. The binary Gini impurity is $I_t=2p_t(1-p_t)$.
@@ -394,6 +393,21 @@ distribution gives both classes equal expected mass, Chapter~5
 assesses probability error on the original test distribution alongside
 the ranking measured by AUC.
 
+The effect of reweighting can be seen in a fixed region $L$. Write
+$r_c=\Pr(X\in L\mid Y=c)$ and let $\pi$ be the original recurrence
+proportion. If only the class proportions change and $r_0+r_1>0$,
+the balanced probability $q_L$ and the original probability $p_L$ satisfy
+\[
+ q_L=\frac{r_1}{r_1+r_0},\qquad
+ p_L=\frac{\pi q_L}{\pi q_L+(1-\pi)(1-q_L)}.
+\]
+An equal split in the balanced sample ($q_L=1/2$) corresponds to
+$p_L=\pi$, which is $81/287$ in the training records. The map is
+increasing, so the order of fixed regions is preserved. A fitted
+forest also chooses its splits using the resampled observations.
+This calculation explains the distinction between ranking and
+probability error. The evaluation uses the forest scores directly.
+
 \subsection{Artificial neural networks}
 
 A single hidden layer lets the contribution of one predictor depend on
@@ -425,12 +439,22 @@ where $W$ contains the hidden weights $w_j^\top$. The penalty adds
 $2\lambda W$ to their gradient. The biases and output weights receive
 only the loss gradient.
 
-\paragraph{Dropout and prediction.}
+\paragraph{Prediction after dropout training.}
 During fitting, independent masks $D_{ij}\sim\operatorname{Bernoulli}(q)$
 replace $h_j(x_i)$ by $D_{ij}h_j(x_i)/q$ \cite{srivastava2014dropout}.
 The mean hidden activation given $x_i$ is unchanged. Its conditional
 variance is $(1-q)h_j(x_i)^2/q$. At validation and prediction time every
-unit contributes its unmasked activation. This gives the conditional
-mean logit over dropout masks. Applying the sigmoid to that mean generally
-differs from averaging probabilities over masks, since the sigmoid is
-nonlinear. The reported scores use the deterministic forward pass.
+unit contributes its unmasked activation. To see the effect on the output,
+write $Z_i$ for the random training logit at fixed weights. Independence
+of the masks gives
+\[
+ \mathbb E[Z_i\mid x_i]=z(x_i),\qquad
+ \operatorname{Var}(Z_i\mid x_i)
+ =\frac{1-q}{q}\sum_{j=1}^{37}v_j^2 h_j(x_i)^2.
+\]
+Two inputs with equal logits can have different variances if the
+logit comes from a few large contributions for one input and many
+small contributions for the other. The sigmoid is nonlinear, so
+its value at the mean logit generally differs from the average
+probability over masks. The reported scores use the deterministic
+forward pass.

@@ -5,7 +5,7 @@ A high score on a held-out record can come from the treatment response
 alone. The following comparisons assess the information contributed by
 other variables and how the choice of classifier affects the errors.
 
-\section{Key factors of thyroid cancer recurrence}
+\section{Clinical characteristics associated with recurrence}
 \label{sec:key_factors_analysis}
 
 We compare univariate tests (Table~\ref{tab:univariate}), the
@@ -24,7 +24,7 @@ while 89 of the 91 patients with a structural incomplete response did.
 analysis: Cramér's V = 0.74, selection probability 0.97, and the level \emph{low} is
 the third most important feature of the forest.
 
-\paragraph{Nodal status and tumour stage.} N stage is selected in 77\% of the resamples
+\paragraph{Extent of disease.} N stage is selected in 77\% of the resamples
 and its levels N0 and N1b are among the most important features of the forest;
 adenopathy, which is strongly associated with N stage (V = 0.62), is just below the
 selection threshold (0.69) but carries 8\% of the forest's importance. T stage
@@ -39,7 +39,7 @@ only 57\% and 63\% of the resamples. The forest also assigns them low
 importance. These results describe how the algorithms distribute weight
 among correlated inputs.
 
-\paragraph{Other factors.}
+\paragraph{Selection of less frequent categories.}
 The bootstrap selects thyroid function with frequency 0.83, although
 its marginal test gives $p=0.268$. A field with several levels has
 multiple chances to receive a nonzero coefficient. Its selection frequency
@@ -47,7 +47,7 @@ alone cannot establish a gain in test discrimination. The 18 records with
 distant metastasis give little information about a separate contribution
 of M stage once clinical stage is also available.
 
-\section{Comparison of the prediction models}
+\section{Comparison of the fitted models}
 \label{sec:model_performance_comparison}
 
 Table~\ref{tab:model_comparison} compares the tuned models on the independent test
@@ -137,7 +137,7 @@ a difference of 0.0024 for both the forest and network, with intervals
 $[-0.0048,0.0118]$ and $[-0.0081,0.0145]$, respectively. These data leave
 room for both a gain and a loss from reducing the predictor set.
 
-\subsection{Treatment response in a matched pair of logistic models}
+\subsection{Contribution of treatment response to logistic prediction}
 \label{sec:ablation}
 
 An additional comparison holds the model family fixed. Both logistic
@@ -165,11 +165,11 @@ model over the response-only score is 0.0038
 ($[-0.0027,0.0129]$). The asymmetry helps explain why several different
 classifiers achieve similar discrimination in this cohort.
 
-\subsection{Where the models change the ranking}
+\subsection{Changes in the ordering of patient pairs}
 \label{sec:rankpairs}
 
-A single AUC difference can conceal opposite changes in different groups
-of records. Let $K_{ij}(s)$ give one point when the score of a positive
+The pairwise definition in Section~\ref{sec:protocol} allows us to
+locate the observations responsible for the AUC difference. Let $K_{ij}(s)$ give one point when the score of a positive
 record $i$ exceeds that of a negative record $j$, half for a tie and
 zero otherwise. Write $R_i$ for response category and let
 $C_{=}(s)$ and $C_{\ne}(s)$ be the sums of $K_{ij}$ over pairs with
@@ -215,7 +215,7 @@ independent trials would overstate precision. The bootstrap in
 Section~\ref{sec:paired} samples records and recalculates all induced
 comparisons.
 
-\subsection{Pooling small risk strata and testing stability}
+\subsection{Stability of estimates in small risk strata}
 \label{sec:grouped}
 
 The small number of informative ties suggests a simpler model.
@@ -285,7 +285,7 @@ participate in all ten repetitions. The variation measures sensitivity
 to the assignment of profiles and gives no independent replications of
 the cohort.
 
-\section{Interpretation and scope}
+\section{Interpretation of the model comparisons}
 \label{sec:comparison_with_existing_research}
 
 The association with nodal status agrees with the findings of
@@ -302,7 +302,7 @@ similar performance. In a different cohort, Wang et al.\ report an AUC near
 0.77 \cite{wang2024development}. A direct comparison would require common
 entry criteria, predictor availability and outcome ascertainment.
 
-\paragraph{Record overlap and follow-up.}
+\paragraph{Overlap between training and test records.}
 \label{sec:limitations}
 
 The cohort contains 19 rows duplicating a complete record. Seven held-out
@@ -321,7 +321,7 @@ landmark visit, exclude earlier events and measure subsequent recurrence
 over a fixed horizon. A separate cohort would then allow estimation of
 calibration and decision performance across settings.
 
-\paragraph{Why the model ranking changes.}
+\paragraph{Variation in model ranking across samples.}
 The evaluation records contain no recurrence among 50 excellent responses
 and no negative outcome among 22 structural incomplete responses. In the
 training records these two groups contain one and two exceptions,

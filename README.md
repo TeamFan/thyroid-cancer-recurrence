@@ -2,13 +2,16 @@
 
 [Read PDF](https://teamfan.github.io/thyroid-cancer-recurrence/thyroid-recurrence.pdf) · [GitHub](thesis/main.pdf) · [LaTeX](thesis/main.tex) · [References](thesis/references.bib) · [Citation](CITATION.cff)
 
-How much do other clinical fields add to recorded treatment response when
-classifying recurrence? The [UCI cohort](https://archive.ics.uci.edu/dataset/915/differentiated+thyroid+cancer+recurrence)
+Recorded treatment response separates most recurrences from other
+outcomes in the test sample. The analysis examines which patient pairs
+change order when other clinical fields enter the model.
+
+The [UCI cohort](https://archive.ics.uci.edu/dataset/915/differentiated+thyroid+cancer+recurrence)
 contains 383 records with 16 predictors. The file includes follow-up
 information without individual response assessment or event dates.
 The comparison therefore concerns retrospective classification.
 
-## What treatment response explains
+## Discrimination beyond treatment response
 
 The training recurrence rate in each response category gives a test AUC
 of 0.9871. The full random forest gains 0.0064 in AUC (paired 95%

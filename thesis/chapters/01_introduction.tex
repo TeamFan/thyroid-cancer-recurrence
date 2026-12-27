@@ -1,6 +1,6 @@
 \chapter{Introduction}
 
-\section{Background and motivation}
+\section{Prediction of recurrence after treatment}
 
 Recurrence after treatment for differentiated thyroid cancer can occur
 years after the initial assessment \cite{cirocchi2011recurrent}. A risk
@@ -33,7 +33,7 @@ miss, and how many false alarms does it produce?
 
 \section{Related work}
 
-\paragraph{Which visit supplies the predictors?}
+\paragraph{Timing of predictor measurement.}
 An initial recurrence risk category and a subsequent response assessment
 can coexist in a record. They represent different times in a patient's
 care. The American Thyroid Association (ATA) framework assigns initial risk
@@ -57,7 +57,7 @@ training records with the same response. It measures the discrimination
 available from that field alone. A second reference uses the remaining
 predictors and omits response entirely.
 
-\paragraph{Tumour extent and nodal involvement.}
+\paragraph{Extent of disease at diagnosis.}
 Clinicopathological studies relate recurrence to tumour extent, multifocality
 and lymph-node involvement \cite{guo2014risk,gronlund2021risk}.
 Two patients assigned to the same nodal stage can differ in the extent of
@@ -71,7 +71,7 @@ and a field for adenopathy. They give no counts of examined or involved
 nodes. Stage and adenopathy can therefore carry overlapping information
 without resolving the finer variation in these studies.
 
-\paragraph{Predictor sets and study populations.}
+\paragraph{Variation in predictor sets across cohorts.}
 Wang et al.\ compared classifiers for structural recurrence in 2,244
 patients with papillary thyroid cancer. The reported test AUCs ranged
 from 0.738 for logistic regression to 0.767 for the neural network.
@@ -103,7 +103,7 @@ A train--test split of 287 and 96 records supports the comparisons here.
 Differences in feature representation and sample allocation preclude
 treating the two studies as a paired experiment.
 
-\paragraph{What remains to be explained?}
+\paragraph{Incremental value of other predictors.}
 When a single variable already gives high discrimination, the number
 of positive--negative pairs whose order can improve is small. A more
 flexible rule can rank pairs with the same response more accurately

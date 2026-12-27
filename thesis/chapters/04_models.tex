@@ -1,6 +1,8 @@
-\chapter{Construction and optimization of prediction models}
+\chapter{Fitting the recurrence models}
 \label{chap:models}
 
+\section{Evaluation of the fitted classifiers}
+\label{sec:protocol}
 The 287 training records supply 81 events. A single error in a
 validation fold can therefore shift the estimated sensitivity by about
 six percentage points. I compare the three classifier families on the same
@@ -8,37 +10,62 @@ split and report both the ranking of scores and the errors resulting
 from each decision threshold. Full models use 16 fields. Reduced models
 use the seven fields identified in Section~\ref{subsec:feature_selection}.
 
-\section{Evaluation protocol}
-\label{sec:protocol}
+The stratified split in Section~\ref{sec:data_preprocessing} leaves 96
+records for testing, including 27 recurrences. I use the other 287
+records to select variables, tune the classifiers and choose a
+threshold for each fitted model. Selection of the seven fields precedes
+the stratified five-fold split. The training folds also guide the
+choice of SVM kernel and its parameters. The resulting validation scores
+describe these choices within the training sample. A nested evaluation
+would repeat the selection in each outer fold.
 
-The held-out evaluation uses a common split. The feature list is fixed using
-the training split before the cross-validation folds are formed. The SVM
-search also reuses these folds. Cross-validation scores therefore describe
-model selection within the training set. A nested estimate of the full
-selection procedure would require repeating these steps within each outer fold.
-\begin{enumerate}[label=(\arabic*)]
-  \item \textbf{Data split.} The stratified split of Section~\ref{sec:data_preprocessing}
-  is used: 287 training patients (81 recurrences) and 96 test patients
-  (27 recurrences). The test set is used only for the final evaluation.
-  \item \textbf{Cross-validation.} Model choices (SVM kernel and hyper-parameters) are
-  made by stratified 5-fold cross-validation on the training set, with the area under
-  the ROC curve (AUC) as criterion. The AUC averages pairwise rankings.
-  Its precision is limited by the number of events, even when the
-  empirical event proportion does not enter the definition.
-  \item \textbf{Decision threshold.} Classifiers output a probability of recurrence,
-  usually turned into a decision with the threshold 0.5. In clinical use other
-  thresholds may be preferable, for example to balance missed recurrences and false
-  alarms. For each model we compute out-of-fold (OOF) probabilities for every
-  training patient by 5-fold cross-validation, and choose the threshold in
-  $\{0.10, 0.15, \dots, 0.90\}$ that maximizes the F1 score of these OOF predictions
-  (ties are broken toward 0.5). The test set is then evaluated at both 0.5 and the
-  selected threshold.
-  \item \textbf{Metrics.} We report accuracy, AUC, the F1 score, precision, recall
-  (sensitivity) and specificity, the confusion matrix and the ROC curve. Because the
-  test set contains only 96 patients (one misclassification changes the accuracy by
-  about one percentage point), 95\% confidence intervals of the test metrics are
-  estimated with 2000 bootstrap resamples of the test set.
-\end{enumerate}
+\paragraph{Discrimination.}
+For scores $s_i$ on a sample with $n_+$ recurrences and $n_-$ records
+without recurrence, the empirical area under the receiver operating
+characteristic curve is
+\[
+ \mathrm{AUC}(s)=\frac{1}{n_+n_-}
+ \sum_{i:y_i=1}\sum_{j:y_j=0}
+ \left[\mathbf{1}\{s_i>s_j\}+\tfrac12\mathbf{1}\{s_i=s_j\}\right].
+\]
+The mean validation AUC gives each fold equal weight and compares scores
+within that fold. Pooling out-of-fold (OOF) scores also compares records
+scored by different fitted models. These summaries can differ when
+the scale of predictions varies across folds. The test AUC uses
+$27\times69=1{,}863$ pairs scored by one model fitted on all training
+records. Each positive record enters 69 pairs, so the pairs share
+observations.
+
+\paragraph{Threshold selection.}
+At threshold $t$ a predicted probability $p_i\ge t$ gives a positive
+classification. Let $P$ denote the number of observed recurrences,
+$M(t)$ the number classified as positive and $T(t)$ the number of
+true positives. The F1 score is
+\[
+ F_1(t)=\frac{2T(t)}{P+M(t)}.
+\]
+Lowering the threshold to include $m>0$ additional records with $a$
+recurrences improves F1 exactly when
+\[
+ \frac{2(T(t)+a)}{P+M(t)+m}>F_1(t)
+ \quad\Longleftrightarrow\quad \frac{a}{m}>\frac{F_1(t)}{2}.
+\]
+I maximize F1 over $t\in\{0.10,0.15,\ldots,0.90\}$ on the pooled
+OOF probabilities, favoring the value closest to 0.5 in a tie.
+The test comparisons use both this threshold and 0.5. For
+accuracy the same change of threshold yields $a$ additional correct
+classifications and $m-a$ new errors. Its gain is positive only if
+$a/m>1/2$. A threshold can therefore improve F1 while reducing accuracy.
+
+\paragraph{Sampling uncertainty.}
+The confusion matrices give accuracy, precision, sensitivity and
+specificity at each threshold. One additional missed recurrence
+changes test sensitivity by $1/27$, compared with $1/96$ for accuracy.
+For AUC, accuracy and F1, I draw 2,000 bootstrap samples of 96 test
+records with replacement and take the 2.5th and 97.5th percentiles.
+A draw with only one outcome is omitted. Resampling an entire record
+keeps the outcome and its score together. The intervals describe
+test-sample variation with the trained model and threshold held fixed.
 
 \section{Support vector machine}
 \label{sec:svm_model}
@@ -53,7 +80,7 @@ scores obtained by internal cross-validation \cite{platt1999probabilistic}.
 The resulting probability determines the predicted class at each
 threshold.
 
-\subsection{Kernel and hyperparameter selection}
+\subsection{Choice of kernel for the support vector machine}
 \label{subsec:svm_kernel_selection}
 
 For each feature set I compare linear, polynomial, RBF and sigmoid
@@ -131,10 +158,10 @@ With $C = 1$ and $\gamma = 0.1$ the RBF kernel reaches a cross-validated AUC of 
 marginally above the tuned sigmoid kernel (0.9857). The final SVM therefore uses the
 RBF kernel with $C=1$, $\gamma=0.1$ on the seven selected features.
 
-\subsection{Evaluation}
+\subsection{Classification with the selected kernel}
 \label{subsec:svm_evaluation}
 
-\paragraph{Performance.} On the training set the model reaches an accuracy of
+\paragraph{Discrimination on the held-out records.} On the training set the model reaches an accuracy of
 0.9686, an AUC of 0.9957 and an F1 score of 0.9448; on the test set, an accuracy of
 0.9688 (95\% CI 0.927--1.000), an AUC of 0.9783 (0.931--1.000) and an F1 score of
 0.9434 (0.864--1.000). Accuracy and F1 are essentially identical on both sets and
@@ -158,7 +185,7 @@ Table~\ref{tab:svm_report} gives the per-class results on the test set.
   \end{tabular}
 \end{table}
 
-\paragraph{Confusion matrix and ROC curve.} At the threshold 0.5, among the 96 test
+\paragraph{Classification errors at the default threshold.} At the threshold 0.5, among the 96 test
 patients the model correctly classifies 68 patients without and 25 patients with
 recurrence; one patient without recurrence is predicted to recur and two recurrences
 are missed (Figure~\ref{fig:svm_confusion}). The ROC curves of
@@ -166,10 +193,19 @@ Figure~\ref{fig:svm_roc} show a test AUC of 0.9783.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\linewidth]{svm_confusion.png}
+  \includegraphics[width=0.88\linewidth]{svm_confusion.png}
   \caption{SVM confusion matrices on the test set at the default threshold (left) and at the training-selected threshold 0.15 (right).}
   \label{fig:svm_confusion}
 \end{figure}
+
+\paragraph{Decision threshold.} The out-of-fold F1 score on the training set is
+maximal at the threshold 0.15 (Figure~\ref{fig:svm_threshold}; OOF F1 0.8966,
+sensitivity 0.9630, specificity 0.9272). On the test records both thresholds detect 25 of
+27 recurrences. Lowering the threshold from 0.5 to 0.15 increases the
+number of false positives from one to three. Specificity falls from
+0.9855 to 0.9565 and F1 from 0.9434 to 0.9091.
+The choice made on the training sample therefore translates into two
+additional positive classifications in this test set.
 
 \begin{figure}[H]
   \centering
@@ -186,16 +222,7 @@ Figure~\ref{fig:svm_roc} show a test AUC of 0.9783.
   \caption{SVM: ROC curves on the training and test sets, and threshold selection on the training set.}
 \end{figure}
 
-\paragraph{Decision threshold.} The out-of-fold F1 score on the training set is
-maximal at the threshold 0.15 (Figure~\ref{fig:svm_threshold}; OOF F1 0.8966,
-sensitivity 0.9630, specificity 0.9272). On the test records both thresholds detect 25 of
-27 recurrences. Lowering the threshold from 0.5 to 0.15 increases the
-number of false positives from one to three. Specificity falls from
-0.9855 to 0.9565 and F1 from 0.9434 to 0.9091.
-The choice made on the training sample therefore translates into two
-additional positive classifications in this test set.
-
-\paragraph{Feature importance.} The final SVM uses a non-linear RBF kernel, whose
+\paragraph{Interpretation of the nonlinear score.} The final SVM uses a non-linear RBF kernel, whose
 decision function is defined in the induced feature space; the contribution of each
 clinical variable cannot be read from coefficients. Feature importance is therefore
 analysed with the random forest.
@@ -203,7 +230,7 @@ analysed with the random forest.
 \section{Random forest}
 \label{sec:rf_model}
 
-\subsection{Forest specification and feature importance}
+\subsection{Estimation of variable importance in the forest}
 \label{subsec:rf_strategy_baseline}
 
 Both forests use 50 trees and the balanced bootstrap scheme in Chapter~2.
@@ -238,7 +265,7 @@ how this forest partitions the training sample.
   \label{fig:rf_importance}
 \end{figure}
 
-\subsection{Model construction and evaluation}
+\subsection{Performance of the two forests}
 
 \paragraph{Random forest on all features.} The forest trained on the 16 variables
 reaches a training accuracy of 0.9373 and AUC of 0.9853, an out-of-bag accuracy of
@@ -305,7 +332,7 @@ training-selected threshold is the default 0.5.
   \label{fig:rf_selected}
 \end{figure}
 
-\paragraph{Comparison.} Table~\ref{tab:rf_comparison} summarizes the two forests.
+\paragraph{Effect of restricting the predictor set.} Table~\ref{tab:rf_comparison} summarizes the two forests.
 
 \begin{table}[H]
   \centering
@@ -339,7 +366,7 @@ the predictors and bootstrap samples fixed.
 \section{Artificial neural network}
 \label{sec:ann_model}
 
-\subsection{Network architecture and fitting}
+\subsection{Training the two network architectures}
 \label{subsec:ann_structure}
 
 The full network takes 55 inputs including standardized age. The
@@ -374,7 +401,7 @@ The full model stopped at epoch 39 and the selected model at epoch 49.
   \label{fig:ann_history}
 \end{figure}
 
-\subsection{Evaluation}
+\subsection{Performance of the fitted networks}
 \label{subsec:ann_evaluation}
 
 \paragraph{Performance.} Table~\ref{tab:ann_performance} summarizes both networks.
@@ -428,7 +455,8 @@ though their rankings are close, as the confusion matrices illustrate.
   \end{tabular}
 \end{table}
 
-\paragraph{Confusion matrices and thresholds.} At 0.5 the network on all features
+\paragraph{Classification errors at each threshold.}
+At 0.5 the network on all features
 misses two recurrences and raises one false alarm, while the network on the selected
 features misses five recurrences and raises one false alarm
 (Table~\ref{tab:ann_reports}, Figure~\ref{fig:ann_confusion}). The thresholds
@@ -441,33 +469,11 @@ selected on the training set behave differently for the two networks
   \item for all features, the threshold 0.25 increases the sensitivity to 0.9630 but
   produces six false alarms, so that the F1 score drops from 0.9434 to 0.8814.
 \end{itemize}
-Lowering the threshold trades false alarms for missed recurrences; whether this
-trade-off pays off on the test set depends on the model, and with 27 recurrences in
-the test set a single patient changes the sensitivity by 0.037.
-
-\paragraph{How the error trade-off depends on the threshold.}
-To express the trade-off in counts, assign a cost of one to a false
-positive and $c>0$ to a false negative. For the full network the cost
-at 0.5 is $1+2c$ and at 0.25 it is $6+c$. The lower threshold incurs a
-smaller cost on these records exactly when $c>5$. For the network with
-seven fields, the corresponding costs are $1+5c$ at 0.5 and $2+c$ at
-0.45. Its break-even ratio is $c=1/4$.
-
-For example, with equal error costs, moving to the training-selected
-threshold raises the error count from three to seven for the full
-network and reduces it from six to three for the smaller network.
-Both selected thresholds detect 26 recurrences, leaving false alarms
-as the main difference. These ratios describe the observed confusion
-matrices. A prospective choice of threshold would require a cost ratio
-and a target population specified before evaluating the decision rule.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.75\linewidth]{ann_all_confusion.png}
-  \includegraphics[width=0.75\linewidth]{ann_selected_confusion.png}
-  \caption{Neural network confusion matrices on the test set: all features (top, thresholds 0.5 and 0.25) and selected features (bottom, thresholds 0.5 and 0.45).}
-  \label{fig:ann_confusion}
-\end{figure}
+For the full network the six additional positive classifications
+include one recurrence. The fraction $1/6$ falls below half the initial
+F1. For the smaller network the corresponding fraction is $4/5$.
+This accounts for the opposite changes in test F1 using the criterion
+in Section~\ref{sec:protocol}.
 
 \begin{figure}[H]
   \centering
@@ -480,3 +486,36 @@ and a target population specified before evaluating the decision rule.
   \caption{Threshold selection for the neural networks on out-of-fold training predictions: all features (left) and selected features (right).}
   \label{fig:ann_threshold}
 \end{figure}
+
+\paragraph{Cost of a missed recurrence.}
+Assign unit cost to a false positive and cost $c>0$ to a false
+negative. If the lower threshold adds $m$ positive classifications
+including $a$ recurrences, it adds $m-a$ false alarms and prevents
+$a$ missed recurrences. The change in cost is $(m-a)-ca$. In the
+test records the two changes are
+\[
+ \begin{aligned}
+  C_{0.25}-C_{0.50} &= (6+c)-(1+2c) = 5-c &&\text{(all fields)},\\
+  C_{0.45}-C_{0.50} &= (2+c)-(1+5c) = 1-4c &&\text{(seven fields)}.
+ \end{aligned}
+\]
+The full network benefits from the lower threshold when $c>5$,
+the smaller network when $c>1/4$. For costs between these values,
+the same change in decision policy has opposite consequences for
+the two fits.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{ann_all_confusion.png}
+  \includegraphics[width=0.92\linewidth]{ann_selected_confusion.png}
+  \caption{Neural network confusion matrices on the test set: all features (top, thresholds 0.5 and 0.25) and selected features (bottom, thresholds 0.5 and 0.45).}
+  \label{fig:ann_confusion}
+\end{figure}
+
+For example, with equal error costs, moving to the training-selected
+threshold raises the error count from three to seven for the full
+network and reduces it from six to three for the smaller network.
+Both selected thresholds detect 26 recurrences, leaving false alarms
+as the main difference. These ratios describe the observed confusion
+matrices. A prospective choice of threshold would require a cost ratio
+and a target population specified before evaluating the decision rule.
