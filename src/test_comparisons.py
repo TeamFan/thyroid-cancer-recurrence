@@ -7,6 +7,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
+from paired import deletion_range
 from ablation import auc_kernel, design, fit_ridge
 from conditional_tests import conditional, holm, age_test
 from profiles import folds, profiles, rates, WEIGHTS
@@ -15,6 +16,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Comparisons(unittest.TestCase):
+    def test_deleting_a_record_removes_all_its_pairs(self):
+        y = np.array([1, 0, 1, 0, 0, 1, 0], dtype=bool)
+        p = np.array([.1, .2, .7, .3, .6, .6, .1])
+        explicit = [auc_kernel(np.delete(p, j), np.delete(y, j)).mean()
+                    for j in range(len(p))]
+        np.testing.assert_allclose(deletion_range(auc_kernel(p, y)),
+                                   [min(explicit), max(explicit)])
+
     def test_conditioning_on_margins(self):
         for n,a in [([3,2],[1,2]),([3,2,1],[0,2,1]),([2,5,1,1],[1,2,0,1])]:
             group = np.repeat(np.arange(len(n)),n)

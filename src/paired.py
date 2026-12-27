@@ -6,9 +6,20 @@ import numpy as np
 import pandas as pd
 
 from ablation import auc_kernel, tuned_scores
-from profiles import folds, choose_weight, rates, WEIGHTS
+from profiles import folds, choose_weight, rates, WEIGHTS, profiles
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def deletion_range(kernel):
+    """Range of the empirical AUC after dropping each test record in turn."""
+    n_pos, n_neg = kernel.shape
+    if min(n_pos, n_neg) < 2:
+        raise ValueError("each class needs at least two records")
+    total = kernel.sum()
+    values = np.r_[(total-kernel.sum(1))/((n_pos-1)*n_neg),
+                   (total-kernel.sum(0))/(n_pos*(n_neg-1))]
+    return [float(values.min()), float(values.max())]
 
 
 def compare(data, train, test, draws=10000):
@@ -16,6 +27,9 @@ def compare(data, train, test, draws=10000):
     y = hold.Recurred.eq("Yes").to_numpy()
     cols = data.columns.drop("Recurred")
     unseen = ~pd.MultiIndex.from_frame(hold[cols]).isin(pd.MultiIndex.from_frame(fit[cols]))
+    group = profiles(data)
+    unseen15 = ~group.iloc[test].isin(group.iloc[train]).to_numpy()
+    assert np.all(~unseen15 | unseen)
     rate = rates(fit, hold)
     opt = choose_weight(fit, folds(fit,[264,0,0]))
     scores = {"Response": rate[:,-1], "ResponseRisk": rate[:,opt]}
@@ -54,13 +68,16 @@ def compare(data, train, test, draws=10000):
         rows[name] = dict(auc=kernel.mean(), brier=((p-y)**2).mean(),
                           same_count=int(same.sum()), same_credit=kernel[same].sum(),
                           different_credit=kernel[~same].sum(),
-                          auc_unseen=auc_kernel(p[unseen], y[unseen]).mean())
+                          auc_unseen=auc_kernel(p[unseen], y[unseen]).mean(),
+                          auc_unseen15=auc_kernel(p[unseen15], y[unseen15]).mean(),
+                          deletion_range=deletion_range(kernel))
     contrasts = {}
     for a, b in [(k, "Response") for k in scores if k != "Response"] + [
             ("RF16", "RF7"), ("ANN16", "ANN7"), ("RF16", "SVM"), ("Ridge16", "Ridge15"), ("ResponseRisk", "RF16"), ("ResponseRisk", "Ridge16")]:
         contrasts[a+"-"+b] = dict(delta=rows[a]["auc"]-rows[b]["auc"],
                                     interval=np.quantile(boot[a]-boot[b], [.025, .975]).tolist())
     return dict(n=len(y), unseen=int(unseen.sum()), unseen_events=int(y[unseen].sum()),
+                unseen15=int(unseen15.sum()), unseen15_events=int(y[unseen15].sum()),
                 scores=rows, contrasts=contrasts, ridge=tuning,
                 risk_weight=float(WEIGHTS[opt]) if np.isfinite(WEIGHTS[opt]) else "pooled")
 

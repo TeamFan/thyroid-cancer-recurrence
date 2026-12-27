@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_curve
 
-from common import TABLES, features_and_target, load_data, read_json, save, split, write_json
+from common import TABLES, features_and_target, load_data, read_json, save, split
 
 
 def main() -> None:
@@ -50,7 +50,6 @@ def main() -> None:
     ax.legend(fontsize=8, loc="lower right")
     ax.grid(alpha=0.3)
     save(fig, "roc_comparison.png")
-    write_json("model_comparison.json", {"rows": rows})
 
 
 if __name__ == "__main__":

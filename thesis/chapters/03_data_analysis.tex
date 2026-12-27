@@ -5,7 +5,7 @@
 The data come from the \emph{Differentiated Thyroid Cancer Recurrence} dataset of the
 UCI Machine Learning Repository \cite{shivaborzooei2023differentiated}, collected for
 the 15-year cohort study of Borzooei et al.\ \cite{borzooei2024machine}. It contains
-383 patients with differentiated thyroid cancer and 16 candidate predictors: age at
+383 records of differentiated thyroid cancer and 16 candidate predictors including age at
 diagnosis, sex, current smoking, smoking history, history of head and neck
 radiotherapy, thyroid function (euthyroid, clinical or subclinical hypo- or
 hyperthyroidism), physical examination findings (single nodular goitre left or
@@ -20,7 +20,7 @@ Table~\ref{tab:descriptive} summarizes the variables.
 \begin{table}[H]
   \centering
   \small
-  \caption{Descriptive statistics of the 383 patients (mode and its count for categorical variables).}
+  \caption{Summary of the 383 records. Age is shown as mean $\pm$ standard deviation. For categorical fields the table gives the mode and its count.}
   \label{tab:descriptive}
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{llr@{\hspace{1.5em}}llr}
@@ -42,17 +42,12 @@ Table~\ref{tab:descriptive} summarizes the variables.
 
 \subsection{Distributions of the recorded variables}
 
-Figures~\ref{fig:age_distribution} and \ref{fig:gender_counts} show the distribution
-of age, sex and recurrence:
-\begin{enumerate}[label=(\arabic*)]
-  \item the interquartile range of age is 29--51 years (median 37), so half of the
-  patients are in this range;
-  \item only 7 patients are younger than 20 and 6 are 80 or older;
-  \item women form the large majority (312 patients, 81.5\%) and men number 71;
-  \item 108 patients (28.2\%) experienced a recurrence.
-\end{enumerate}
-The boxplot of Figure~\ref{fig:age_distribution} also shows that patients with
-recurrence are older (median 44.5 versus 36 years).
+The median age is 37 years (interquartile range 29--51).
+Seven records have age below 20 and six have age at least 80.
+Median age is 44.5 years among records with recurrence and 36 among
+those without it (Figure~\ref{fig:age_distribution}). The sample
+includes 312 women (81.5\%) and 71 men. In total, 108 records
+(28.2\%) have a positive outcome (Figure~\ref{fig:gender_counts}).
 
 \begin{figure}[H]
   \centering
@@ -76,12 +71,11 @@ are older than women (mean 46.8 versus 39.5 years, $p = 1.33\times10^{-3}$).
 \subsection{Preparation of model inputs}
 \label{sec:data_preprocessing}
 
-None of the 17 variables has missing values, which is uncommon for clinical data;
-all records can therefore be used directly, without imputation. The dataset contains
-19 rows that duplicate another row exactly. Since all variables except age are
-categorical, distinct patients can share identical records, so the duplicates were
-kept, but their possible presence in both the training and the test set is noted
-among the limitations (Section~\ref{sec:limitations}).
+All 17 columns are complete. Of the 383 rows, 19 repeat a complete
+record. Age is the only continuous variable, so two people can share
+all recorded values. The absence of identifiers prevents distinguishing
+these matches from repeated entries. The analysis retains every row
+and examines overlap in Section~\ref{sec:limitations}.
 
 \paragraph{Encoding.} Most learning algorithms require numerical inputs. For the
 prediction models of Chapter~\ref{chap:models}, every categorical variable is
@@ -97,16 +91,17 @@ in a contingency-table analysis (Section~\ref{subsec:multicollinearity}), age is
 grouped into bands of ten years (below 20, 20--29, \dots, 70 and above). The models
 use age as a continuous variable.
 
-\paragraph{Allocation of records to the test set.} All modelling uses one stratified split into a
-training set of 287 patients (75\%) and a test set of 96 patients (25\%), each with
-the same recurrence rate (81 and 27 recurrences respectively). Feature selection,
-hyper-parameter tuning and threshold selection use the training set only.
+\paragraph{Allocation of records to the test set.}
+A stratified split with seed 42 assigns 287 records to training
+(81 recurrences, 28.22\%) and 96 to testing (27 recurrences, 28.13\%).
+The training records determine the selected predictors, model parameters
+and decision thresholds.
 
 \section{Associations with observed recurrence}
 
 \subsection{Univariate comparisons by recurrence status}
 
-We first examine the relation between each variable and recurrence.
+I first examine the relation between each variable and recurrence.
 Figures~\ref{fig:recurrence_by_gender_smoking} and~\ref{fig:recurrence_by_clinical}
 show the number of patients with and without recurrence for several factors.
 
@@ -257,7 +252,7 @@ classification based on response alone.
 \paragraph{Interaction between smoking and sex.}
 
 The prevalence of smoking differs by sex. To assess whether the association
-between smoking and recurrence also varies by sex, we fitted the
+between smoking and recurrence also varies by sex, I fitted the
 logistic model
 \begin{equation}
   \operatorname{logit} P(\text{recurrence}) = \beta_0 + \beta_1\,\text{male} + \beta_2\,\text{smoking} + \beta_3\,\text{male}\times\text{smoking}
@@ -345,7 +340,7 @@ probabilities.
 \end{figure}
 
 A categorical variable with $k$ levels enters a model as $k-1$ indicator columns,
-each with its own VIF. To summarize the whole block we use the
+each with its own VIF. To summarize the whole block I use the
 generalized VIF of Fox and Monette \cite{fox1992}, $\mathrm{GVIF}_j = \det R_{jj}\,\det R_{-j,-j}/\det R$, where $R$ is
 the correlation matrix of the design columns including age and $R_{jj}$, $R_{-j,-j}$ its blocks
 for variable $j$ and for the others. Since $\mathrm{GVIF}$ grows with the number of
@@ -423,20 +418,19 @@ so the penalty also includes $\beta_0$. Within each resample, five-fold
 stratified cross-validation maximizes AUC over ten logarithmically spaced
 values of $C$. Smaller $C$ means stronger regularization.
 
-The design matrix contains the one-hot indicators of the categorical variables and
-standardized age, and every column is standardized, because the L1 penalty is not
-scale invariant: without standardization, variables with a large numerical range
-(such as age in years) would be penalized much less than binary indicators. A
-clinical variable is considered selected when at least one of its indicator columns
-has a non-zero coefficient. This ``any level'' rule favours variables with many
-levels slightly, which should be kept in mind when interpreting the result for
-multi-level variables.
+Before resampling, I standardize the age column and every one-hot
+indicator using the 287 training records. Rescaling an input by a
+positive constant divides its coefficient by that constant for the
+same linear predictor, which would change its penalty. A field enters
+the selected set when at least one of its columns has a nonzero
+coefficient. This rule gives fields with many levels several
+opportunities to enter the model.
 
 \paragraph{Bootstrap stability.} With correlated predictors, the L1 penalty tends to
 pick one representative of a group, and which one is picked can change with small
-perturbations of the data. To measure and improve stability we use the
+perturbations of the data. To measure and improve stability I use the
 non-parametric bootstrap. From the training set $D=\{(\mathbf{x}_i,y_i)\}_{i=1}^{N}$
-we draw $B$ stratified bootstrap samples $D^{*b}$ of size $N$ with replacement, refit
+I draw $B$ stratified bootstrap samples $D^{*b}$ of size $N$ with replacement, refit
 the cross-validated L1 model on each of them, record the set
 $S^{*b}$ of selected variables, and compute the selection probability of each
 variable,
@@ -444,9 +438,9 @@ variable,
   \hat{\pi}_j = \frac{1}{B} \sum_{b=1}^{B} \mathbb{I}\big(j \in S^{*b}\big).
   \label{eq:bootstrap_freq}
 \end{equation}
-We retain the
+I retain the
 variables with $\hat{\pi}_j > \tau = 0.7$ (Algorithm~\ref{alg:feature_selection}).
-We use $B = 1000$, which gives a Monte-Carlo standard error of at most $0.016$ for
+I use $B = 1000$, which gives a Monte-Carlo standard error of at most $0.016$ for
 every $\hat\pi_j$.
 
 \begin{algorithm}[htbp]

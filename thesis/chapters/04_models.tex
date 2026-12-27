@@ -10,14 +10,12 @@ split and report both the ranking of scores and the errors resulting
 from each decision threshold. Full models use 16 fields. Reduced models
 use the seven fields identified in Section~\ref{subsec:feature_selection}.
 
-The stratified split in Section~\ref{sec:data_preprocessing} leaves 96
-records for testing, including 27 recurrences. I use the other 287
-records to select variables, tune the classifiers and choose a
-threshold for each fitted model. Selection of the seven fields precedes
-the stratified five-fold split. The training folds also guide the
-choice of SVM kernel and its parameters. The resulting validation scores
-describe these choices within the training sample. A nested evaluation
-would repeat the selection in each outer fold.
+Feature selection uses the full training set before five-fold
+validation. The same folds guide the choice of SVM kernel and
+hyperparameters. The validation scores therefore describe performance
+during model selection. The 96 test records, including 27 recurrences,
+remain outside all these choices. Section~\ref{sec:grouped} uses a
+separate nested design for the four reference scores.
 
 \paragraph{Discrimination.}
 For scores $s_i$ on a sample with $n_+$ recurrences and $n_-$ records
@@ -185,11 +183,12 @@ Table~\ref{tab:svm_report} gives the per-class results on the test set.
   \end{tabular}
 \end{table}
 
-\paragraph{Classification errors at the default threshold.} At the threshold 0.5, among the 96 test
-patients the model correctly classifies 68 patients without and 25 patients with
-recurrence; one patient without recurrence is predicted to recur and two recurrences
-are missed (Figure~\ref{fig:svm_confusion}). The ROC curves of
-Figure~\ref{fig:svm_roc} show a test AUC of 0.9783.
+\paragraph{Classification errors at the default threshold.}
+At 0.5, the SVM identifies 25 of 27 recurrences and correctly classifies
+68 of 69 negative records (Figure~\ref{fig:svm_confusion}). The two
+missed recurrences and one false positive give an F1 score of
+$50/(50+2+1)=0.9434$. The test AUC is 0.9783
+(Figure~\ref{fig:svm_roc}).
 
 \begin{figure}[H]
   \centering
@@ -291,13 +290,12 @@ of 0.9375 (95\% CI 0.885--0.979), an AUC of 0.9936 (0.980--1.000) and an F1 scor
   \end{tabular}
 \end{table}
 
-At the threshold 0.5 the forest detects 26 of the 27 recurrences (recall 0.96) but
-predicts recurrence for 5 of the 69 patients without it (precision 0.84)
-(Table~\ref{tab:rf_reports}, Figure~\ref{fig:rf_all}). The training-selected
-threshold is 0.60: on the test set it removes four of the five false alarms
-(specificity 0.9855) at the cost of three additional missed recurrences
-(sensitivity 0.8519), raising the accuracy to 0.9479 and the F1 score slightly to
-0.9020.
+At 0.5, the full forest detects 26 of 27 recurrences and makes
+five false positive predictions (Table~\ref{tab:rf_reports},
+Figure~\ref{fig:rf_all}). Raising the threshold to 0.60 removes
+four false alarms and misses three additional recurrences.
+Specificity rises to $68/69=0.9855$ and sensitivity falls to
+$23/27=0.8519$. Accuracy reaches 0.9479 and F1 reaches 0.9020.
 
 \begin{figure}[H]
   \centering

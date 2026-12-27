@@ -1,6 +1,6 @@
 # Factor analysis and prediction of thyroid cancer recurrence
 
-[Read PDF](https://teamfan.github.io/thyroid-cancer-recurrence/thyroid-recurrence.pdf) · [GitHub](thesis/main.pdf) · [LaTeX](thesis/main.tex) · [References](thesis/references.bib) · [Citation](CITATION.cff)
+[Read PDF](https://teamfan.github.io/thyroid-cancer-recurrence/thyroid-recurrence.pdf) · [GitHub](thesis/main.pdf) · [LaTeX](thesis/main.tex) · [References](thesis/references.bib)
 
 Recorded treatment response separates most recurrences from other
 outcomes in the test sample. The analysis examines which patient pairs
@@ -45,7 +45,9 @@ The [seven selected predictors](results/tables/bootstrap_selection_probability.c
 are treatment response, ATA risk, clinical stage, thyroid function,
 N stage, T stage and pathology. Seven test records match a training
 profile on all 16 predictors. Excluding them changes each AUC in the
-table by less than 0.002.
+table by less than 0.002. Matching on the 15 fields excluding response
+leaves 86 test records with 26 recurrences. On these records the two
+ridge fits give AUC 0.9500 without response and 0.9904 with it.
 
 The [paired analysis](results/paired.json) uses 10,000 stratified resamples
 with shared indices. Matched ridge models give AUC 0.9348 without response

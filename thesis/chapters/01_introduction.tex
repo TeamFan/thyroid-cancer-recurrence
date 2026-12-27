@@ -17,19 +17,25 @@ distinguish records with and without recurrence. An especially strong
 association between response and recurrence presents an interpretive
 problem. A high area under the receiver operating characteristic curve
 (AUC) could reflect information already present in that one field.
-A useful comparison therefore needs to hold the test patients fixed
-and vary the information available to the classifier.
+I compare the scores on the same test records while varying the
+information available to the classifier.
 
-This study makes two comparisons. First, it asks how accurately
-a response-specific recurrence proportion ranks records relative to
-a support vector machine, a random forest and a neural network.
-Second, it measures the contribution of response by fitting the same
-logistic model with and without that field. The two comparisons separate
-the information in the input from the flexibility of the fitted function.
-For each score, ranking and probability error are evaluated separately.
-A third question concerns decisions. When the threshold is chosen on
-training data, how many held-out recurrences does the resulting rule
-miss, and how many false alarms does it produce?
+The first comparison uses the training recurrence proportion within
+each response category as a reference for a support vector machine,
+a random forest and a neural network. The second holds the model
+family fixed by fitting ridge logistic regression with and without
+response. Together the comparisons distinguish the information in
+the response field from gains due to the choice of classifier.
+I assess ranking and probability error separately, then count missed
+recurrences and false alarms at thresholds chosen from training data.
+
+For example, a positive and a negative record with the same response
+receive the same
+reference score even if their initial risks differ. A model that
+separates their scores can gain half a concordance credit when the
+higher score belongs to the record with recurrence. The same change
+costs half a credit if the order is reversed. Chapter~5 counts these
+gains and losses separately from changes across response categories.
 
 \section{Related work}
 

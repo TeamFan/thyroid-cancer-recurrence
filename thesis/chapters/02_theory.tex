@@ -270,9 +270,20 @@ errors:
 A large $C$ penalizes errors heavily and may shrink the margin; a small $C$
 tolerates more errors in exchange for a wider margin.
 
-Introducing Lagrange multipliers $\alpha_i \ge 0$ gives the dual problem
-\cite{burges1998tutorial}, with one variable for each of the $N$ records.
-All dependence on the features enters through inner products.
+Attach multipliers $\alpha_i\ge0$ to the margin constraints and
+$\eta_i\ge0$ to the nonnegativity constraints on $\xi_i$. The
+Lagrangian is
+\[
+ \tfrac12\|\mathbf w\|^2+C\sum_i\xi_i
+ +\sum_i\alpha_i\{1-\xi_i-y_i(\mathbf w\cdot x_i+b)\}
+ -\sum_i\eta_i\xi_i .
+\]
+Stationarity in $\mathbf w$, $b$ and $\xi_i$ gives
+$\mathbf w=\sum_i\alpha_i y_i x_i$, $\sum_i\alpha_i y_i=0$ and
+$\alpha_i+\eta_i=C$. In particular $0\le\alpha_i\le C$. The
+choice $\mathbf w=0$, $b=0$ and $\xi_i=2$ is strictly feasible,
+so strong duality holds. Substitution yields the dual
+\cite{burges1998tutorial}.
 \begin{equation}
 \label{eq:svm_dual}
 \begin{aligned}
@@ -280,10 +291,10 @@ All dependence on the features enters through inner products.
   \text{subject to}\quad & \sum_{i=1}^N \alpha_i y_i = 0, \qquad 0 \le \alpha_i \le C, \quad i = 1, \dots, N.
 \end{aligned}
 \end{equation}
-By the Karush--Kuhn--Tucker complementary slackness conditions, $\alpha_i > 0$ only
-for samples on or inside the margin (including misclassified ones in the
-soft-margin case) \cite{burges1998tutorial}; these are the support vectors, which
-define the decision boundary, and $\mathbf{w} = \sum_i \alpha_i y_i x_i$
+Complementary slackness gives
+$\alpha_i[1-\xi_i-y_i(\mathbf w\cdot x_i+b)]=0$ and
+$(C-\alpha_i)\xi_i=0$. Only observations on or inside a margin
+boundary can have $\alpha_i>0$. They determine the fitted normal vector
 \cite{boser1992training,burges1998tutorial}.
 
 For a positive semidefinite kernel there is a map $\Phi$ satisfying
@@ -293,15 +304,7 @@ decision boundaries without constructing the feature vectors
 explicitly \cite{boser1992training,cortes1995supportvector}.
 Two records with identical predictors still map to the same point,
 so a soft margin remains useful when their labels disagree.
-The kernel dual takes the form
-\begin{equation}
-\label{eq:svm_dual_kernel}
-\begin{aligned}
-  \max_{\boldsymbol{\alpha}}\quad & \sum_{i=1}^N \alpha_i - \frac{1}{2} \sum_{i=1}^N \sum_{j=1}^N \alpha_i \alpha_j y_i y_j K(x_i, x_j) \\
-  \text{subject to}\quad & \sum_{i=1}^N \alpha_i y_i = 0, \qquad 0 \le \alpha_i \le C,
-\end{aligned}
-\end{equation}
-and the decision function
+Applying the kernel substitution in~\eqref{eq:svm_dual} yields the classifier
 \begin{equation}
 \label{eq:svm_decision_kernel}
 f(x) = \operatorname{sign}\Big( \sum_{i=1}^N \alpha_i y_i K(x_i, x) + b \Big),

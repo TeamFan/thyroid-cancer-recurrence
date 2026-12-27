@@ -8,21 +8,23 @@ other variables and how the choice of classifier affects the errors.
 \section{Clinical characteristics associated with recurrence}
 \label{sec:key_factors_analysis}
 
-We compare univariate tests (Table~\ref{tab:univariate}), the
+I compare univariate tests (Table~\ref{tab:univariate}), the
 bootstrap-stabilized L1 logistic regression (Figure~\ref{fig:selection_probability}),
 and the impurity-based importances of the random forest
 (Figure~\ref{fig:rf_importance}).
 
-\paragraph{Response to initial treatment.} All three analyses single it out. It has the
-strongest univariate association with recurrence (Cramér's V = 0.90), it is selected
-in every bootstrap resample, and its levels \emph{excellent} and \emph{structural
-incomplete} are the two most important features of the forest, together 44\% of the
-total importance. Only 1 of the 208 patients with an excellent response recurred,
-while 89 of the 91 patients with a structural incomplete response did.
+\paragraph{Response to initial treatment.}
+Treatment response has the largest marginal association with
+recurrence (Cramér's $V=0.896$) and enters every bootstrap fit.
+Excellent and structural incomplete response together account for
+43.8\% of the forest's total impurity reduction. The recurrence label
+is positive for one of the 208 excellent responses and 89 of the 91
+structural incomplete responses.
 
-\paragraph{ATA risk category.} The ATA risk category is the second factor in every
-analysis: Cramér's V = 0.74, selection probability 0.97, and the level \emph{low} is
-the third most important feature of the forest.
+\paragraph{ATA risk category.}
+Risk ranks second by marginal association ($V=0.736$), selection
+frequency (0.969) and aggregate forest importance (14.3\%).
+The indicator for low risk accounts for 9.4\% of total importance.
 
 \paragraph{Extent of disease.} N stage is selected in 77\% of the resamples
 and its levels N0 and N1b are among the most important features of the forest;
@@ -46,11 +48,31 @@ multiple chances to receive a nonzero coefficient. Its selection frequency
 alone cannot establish a gain in test discrimination. The 18 records with
 distant metastasis give little information about a separate contribution
 of M stage once clinical stage is also available.
+\begin{table}[H]
+\centering\small
+\caption{Recurrences and records by response. The last column gives
+the response-only score fitted on the training records.}
+\label{tab:response-split}
+\begin{tabular}{lrrr}
+\toprule
+Response & Training & Test & Score \\
+\midrule
+Excellent & $1/158$ & $0/50$ & 0.0063 \\
+Indeterminate & $5/42$ & $2/19$ & 0.1190 \\
+Biochemical incomplete & $8/18$ & $3/5$ & 0.4444 \\
+Structural incomplete & $67/69$ & $22/22$ & 0.9710 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
+The two extreme categories account for 72 of 96 test records
+(Table~\ref{tab:response-split}). Their outcome labels agree with
+the majority label in training in all 72 cases. The remaining
+24 records account for every error of the response score at 0.5.
 \section{Comparison of the fitted models}
 \label{sec:model_performance_comparison}
 
-Table~\ref{tab:model_comparison} compares the tuned models on the independent test
+Table~\ref{tab:model_comparison} compares the fitted models on the held-out test
 set, at the default threshold 0.5 and at the threshold selected on out-of-fold
 training predictions, and Figure~\ref{fig:roc_comparison} overlays their test ROC
 curves.
@@ -78,19 +100,19 @@ curves.
   SVM and ANN (all) [0.864, 1.000]; RF [0.800, 0.967]; ANN (selected) [0.769, 0.963].
 \end{table}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.62\linewidth]{roc_comparison.png}
-  \caption{Test-set ROC curves of the five models (zoomed on the upper-left corner).}
-  \label{fig:roc_comparison}
-\end{figure}
-
 At the default threshold, the SVM and the full network each make three
 errors in 96 records. The two forests each make six. Moving to the threshold
 selected within training increases F1 for the seven-variable network from
 0.8800 to 0.9455 and decreases it for the SVM from 0.9434 to 0.9091.
 These differences concern a particular decision rule. Ranking and
 probability accuracy address separate questions.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{roc_comparison.png}
+  \caption{Test-set ROC curves of the five models (zoomed on the upper-left corner).}
+  \label{fig:roc_comparison}
+\end{figure}
 
 \subsection{Incremental discrimination beyond treatment response}
 \label{sec:paired}
@@ -122,7 +144,7 @@ Network, 7 & .9901 & .0291 & $.0030\;[-.0091,.0177]$ & .9889 \\
 \end{tabular}
 \end{table}
 
-We drew 10,000 stratified bootstrap samples, resampling the 27 positive
+I drew 10,000 stratified bootstrap samples, resampling the 27 positive
 and 69 negative records separately and using the same indices for every
 score. The 2.5th and 97.5th percentiles of each paired difference give
 pointwise intervals conditional on the fitted models. The intervals omit
@@ -149,8 +171,18 @@ the objective is
   \frac1n \sum_{i=1}^n \left\{\log(1+\exp z_i)-y_i z_i\right\}
      +\frac{\lambda}{2}\lVert\beta\rVert_2^2.
 \]
-The penalty leaves the intercept free and keeps the slope estimates
-finite for sparsely represented categories. The two models share five
+Write $D$ for the design augmented by a leading column of ones,
+$P=\operatorname{diag}(0,1,\ldots,1)$ and $p_i=1/(1+e^{-z_i})$.
+The gradient and Hessian in the intercept and slopes are
+\[
+ g=D^\top(p-y)/n+\lambda P(b,\beta^\top)^\top,\qquad
+ H=D^\top\operatorname{diag}(p_i(1-p_i))D/n+\lambda P .
+\]
+At finite coefficients, any nonzero direction with a slope component
+has positive penalty curvature. A pure intercept direction has positive
+likelihood curvature. The training folds contain both outcomes, so
+the unpenalized intercept has a finite optimum. Newton steps with
+backtracking minimize this strictly convex criterion. The two models share five
 stratified folds within the training set. Each fold defines its own
 encoding and age standardization. Minimizing pooled validation log loss
 over $\lambda=10^{-5+k/2}$, $k=0,\ldots,8$, selects $0.00316$ with response
@@ -305,14 +337,30 @@ entry criteria, predictor availability and outcome ascertainment.
 \paragraph{Overlap between training and test records.}
 \label{sec:limitations}
 
-The cohort contains 19 rows duplicating a complete record. Seven held-out
-rows share their entire predictor profile with at least one training row.
-All seven are negative. Removing them leaves 27 events among 89 records
-and changes each AUC by less than 0.002 (Table~\ref{tab:increment}).
-Identical categorical profiles can belong to different people. Patient
-identifiers would allow a patient-level split and a direct check of repeated
-records.
+Seven negative test records match training rows on all 16 fields.
+Removing them leaves 27 events among 89 records. The response score
+and the five classifiers in Table~\ref{tab:increment} each change
+by less than 0.002 in AUC. A match on the 15 fields excluding
+response is more relevant to the smaller ridge model. This definition
+excludes three additional test records, including one recurrence.
+On the remaining 86 records (26 recurrences), AUC is 0.9500 without
+response and 0.9904 with it, using the fits from
+Section~\ref{sec:ablation}. These exclusions change the set of
+evaluated pairs. Reliable identification of repeated observations
+would require patient identifiers.
 
+\paragraph{Influence of individual records.}
+At fixed scores, deleting one positive record removes its 69
+comparisons. Deleting a negative removes 27. Let $K$ be the matrix
+of pairwise credits and $S$ its sum. On omitting positive record $i$,
+the AUC becomes $(S-\sum_j K_{ij})/(26\cdot69)$, with the analogous
+column formula for a negative record. Across all 96 omissions, the
+SVM ranges from 0.9774 to 0.9980 and the full forest from 0.9933 to
+0.9961. A single record can therefore reverse their test ranking.
+These ranges describe sensitivity to individual observations and
+hold the fitted models fixed.
+
+\paragraph{Timing of response assessment.}
 Treatment response becomes available during follow-up. The file does
 not establish a common prediction date, the ordering of each assessment
 relative to recurrence, or a fixed period at risk. An evaluation at diagnosis
