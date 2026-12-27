@@ -197,6 +197,11 @@ so equal statistics receive full weight. Splitting the levels into two
 groups permits a separate enumeration for each group, followed by a
 lookup for the complementary event count and the required score.
 
+The Mann--Whitney comparison of age uses a normal approximation with
+tie and continuity corrections. To account for the 16 comparisons, sort
+the $p$-values in ascending order and assign rank $j$ the adjusted value
+$\min\{1,\max_{k\le j}(17-k)p_{(k)}\}$ \cite{holm1979}.
+
 \begin{table}[H]
   \centering
   \small
@@ -231,10 +236,6 @@ $V$ denotes bias-adjusted Cramér's $V$.}
   \end{tabular}
 \end{table}
 
-The Mann--Whitney comparison of age uses a normal approximation with
-tie and continuity corrections. To account for the 16 comparisons, sort
-the $p$-values in ascending order and assign rank $j$ the adjusted value
-$\min\{1,\max_{k\le j}(17-k)p_{(k)}\}$ \cite{holm1979}.
 Fifteen fields remain associated with the outcome at the 5\% familywise
 level (Table~\ref{tab:univariate}). The adjusted values for physical
 examination and smoking history both reach 0.0303. For thyroid function
@@ -292,7 +293,7 @@ tables quantify dependence between two variables. A separate regression
 diagnostic measures the overlap of one encoded block with all the
 remaining predictors.
 
-\paragraph{Pairwise associations.} Since almost all predictors are categorical, we
+\paragraph{Pairwise associations.} Since almost all predictors are categorical, I
 measure pairwise dependence using a bias-adjusted Cramér's $V$ \cite{bergsma2013}.
 Age enters through ten-year bands. For an $r\times c$ table of $n$
 observations, use the uncorrected Pearson statistic $X^2$ and set

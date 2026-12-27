@@ -53,16 +53,15 @@
 This study measures the contribution of clinical predictors beyond
 recorded treatment response to the classification of recurrence in
 differentiated thyroid cancer. The data comprise 383 records with
-16 candidate predictors and 108 recurrences. The absence of individual
-assessment and event dates limits the analysis to recorded status.
+16 candidate predictors and 108 recurrences. Individual assessment and event dates are unavailable, so I study
+retrospective classification of recorded recurrence.
 
 A stratified split reserves 96 records, including 27 recurrences, for
 evaluation. I compare support vector machines, random forests and neural
 networks with a score equal to the recurrence proportion in each response
 category of the training sample. Two ridge logistic regressions isolate the
-contribution of response. A further model estimates recurrence proportions
-within combinations of response and initial risk, shrinking sparse cells
-towards the corresponding response mean.
+contribution of response. An exploratory analysis uses initial risk to distinguish records
+within a response category.
 
 The response score achieves an area under the receiver operating
 characteristic curve (AUC) of 0.9871. Among 1,863 positive--negative
@@ -72,12 +71,13 @@ pairs. Its AUC advantage is 0.0064 (paired 95\% bootstrap interval
 $[-0.0078,0.0236]$). Omitting response reduces logistic AUC from
 0.9909 to 0.9348.
 
-The two-variable score achieves a test AUC of 0.9952 and a Brier score
-of 0.0200. In repeated nested evaluation on the training sample, with
-matching predictor profiles kept together, the full logistic model
-has the lowest mean Brier score of the four reference models.
-The results show how treatment response dominates the ranking and how
-a small number of records can affect the choice between models.
+The two-variable score gives a test AUC of 0.9952 and a Brier score
+of 0.0200. I developed this score after examining the tied pairs.
+In repeated nested evaluation on the training sample, with matching
+profiles kept together, the full ridge model has the highest mean AUC
+and lowest mean Brier score of the four reference models. The small
+number of informative ties limits how reliably the test sample can
+distinguish these approaches.
 
 \medskip
 \noindent\textbf{Keywords}\quad thyroid cancer, recurrence, treatment response, discrimination, calibration
@@ -103,8 +103,8 @@ a small number of records can affect the choice between models.
 
 \begingroup
 \setstretch{1.065}
-\chapter*{Acknowledgements}
-\addcontentsline{toc}{chapter}{Acknowledgements}
+\chapter*{Acknowledgments}
+\addcontentsline{toc}{chapter}{Acknowledgments}
 \input{chapters/acknowledgements}
 
 \par\clearpage

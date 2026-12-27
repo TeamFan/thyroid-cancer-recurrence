@@ -3,7 +3,7 @@
 
 The analysis reads \texttt{data/Thyroid\_Diff.csv}. Use Python 3.11 or
 later. The requirements specify scikit-learn 1.9.x for the balanced
-bootstrap in Chapter~2. Run the analysis from the project directory.
+bootstrap in Chapter~2. Run from the project root.
 \begin{verbatim}
 python -m pip install -r requirements.txt
 python src/run_all.py
@@ -39,13 +39,11 @@ thesis with \texttt{latexmk -cd -pdf thesis/main.tex}.
 The split uses seed 42 and stratification on recurrence. The 96 held-out
 rows retain their split order in each vector of fitted probabilities.
 Before calculating paired contrasts, \texttt{paired.py} reconstructs the
-two confusion matrices and the AUC for each classifier. A mismatch stops
-the calculation.
+two confusion matrices and the AUC for each classifier. It stops on a mismatch.
 
 For each positive score $s_i^+$ and negative score $s_j^-$ define
 $K_{ij}=\mathbf{1}\{s_i^+>s_j^-\}+\tfrac12\mathbf{1}\{s_i^+=s_j^-\}$.
 The mean of the $27\times69$ entries is the empirical AUC. If $u$ and $v$
 are the relative frequencies of positive and negative rows in one
-stratified bootstrap sample, its AUC is $u^\top K v$. Applying the same
-$u,v$ to each score matrix preserves the correlation between scores
-assigned to the same patient.
+stratified bootstrap sample, its AUC is $u^\top K v$. Using the same
+$u,v$ for all models preserves the pairing of scores for each patient.

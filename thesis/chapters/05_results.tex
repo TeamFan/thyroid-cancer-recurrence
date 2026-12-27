@@ -31,7 +31,7 @@ and its levels N0 and N1b are among the most important features of the forest;
 adenopathy, which is strongly associated with N stage (V = 0.62), is just below the
 selection threshold (0.69) but carries 8\% of the forest's importance. T stage
 (0.76), clinical stage (0.89) and pathology (0.74) are also selected. These
-variables describe tumour extent and nodal involvement and are strongly related to
+variables describe tumor extent and nodal involvement and are strongly related to
 each other (Section~\ref{subsec:multicollinearity}), so the models can use them
 partly interchangeably.
 
@@ -67,8 +67,9 @@ Structural incomplete & $67/69$ & $22/22$ & 0.9710 \\
 
 The two extreme categories account for 72 of 96 test records
 (Table~\ref{tab:response-split}). Their outcome labels agree with
-the majority label in training in all 72 cases. The remaining
-24 records account for every error of the response score at 0.5.
+the majority label in training in all 72 cases. In the other two categories, both training proportions fall
+below 0.5. The reference rule therefore misses all five recurrences
+among those 24 records.
 \section{Comparison of the fitted models}
 \label{sec:model_performance_comparison}
 
@@ -97,7 +98,8 @@ curves.
     \bottomrule
   \end{tabular}
   \par\smallskip\footnotesize F1 refers to the recurrence class. 95\% confidence intervals of the F1 score at 0.5:
-  SVM and ANN (all) [0.864, 1.000]; RF [0.800, 0.967]; ANN (selected) [0.769, 0.963].
+  SVM and full ANN [0.864, 1.000], full RF [0.800, 0.967],
+  selected RF [0.800, 0.968] and selected ANN [0.769, 0.963].
 \end{table}
 
 At the default threshold, the SVM and the full network each make three
@@ -192,16 +194,15 @@ On the 96 test records, including response increases AUC from 0.9348
 to 0.9909, a difference of 0.0561 (paired 95\% bootstrap interval
 $[0.0097,0.1176]$). Mean squared probability error falls from 0.0785
 to 0.0258. Among the 89 records with previously unseen predictor profiles,
-the corresponding AUCs are 0.9286 and 0.9898. The two AUCs again favour including response. By comparison, the gain of the full logistic
-model over the response-only score is 0.0038
+the corresponding AUCs are 0.9286 and 0.9898. In the full test set, the gain from adding the other 15 fields to
+the response-only score is much smaller. The full ridge model gains 0.0038
 ($[-0.0027,0.0129]$). The asymmetry helps explain why several different
 classifiers achieve similar discrimination in this cohort.
 
 \subsection{Changes in the ordering of patient pairs}
 \label{sec:rankpairs}
 
-The pairwise definition in Section~\ref{sec:protocol} allows us to
-locate the observations responsible for the AUC difference. Let $K_{ij}(s)$ give one point when the score of a positive
+The pairwise definition in Section~\ref{sec:protocol} identifies which comparisons change the AUC. Let $K_{ij}(s)$ give one point when the score of a positive
 record $i$ exceeds that of a negative record $j$, half for a tie and
 zero otherwise. Write $R_i$ for response category and let
 $C_{=}(s)$ and $C_{\ne}(s)$ be the sums of $K_{ij}$ over pairs with
@@ -250,7 +251,9 @@ comparisons.
 \subsection{Stability of estimates in small risk strata}
 \label{sec:grouped}
 
-The small number of informative ties suggests a simpler model.
+After examining these ties, I used initial risk to distinguish records
+with the same response. The comparison on the original test set is
+therefore exploratory.
 Within response $r$ and initial risk $g$, let $y_{rg}$ recurrences occur
 in $n_{rg}$ training records. Let $p_r$ be the recurrence proportion
 for all training records with that response. The score
@@ -303,9 +306,8 @@ in test AUC over response alone. Its paired 95\% interval is
 $[0.0005,0.0196]$. Compared with the full forest the gain is 0.0016,
 with interval $[-0.0070,0.0121]$.
 The entire gain relative to response comes from within-category pairs.
-The model was motivated by inspecting the response decomposition. Its
-test comparison is exploratory and the interval conditions on the chosen
-form. Grouping changes the selected penalty for the model without response
+The interval conditions on the chosen score and omits uncertainty
+from choosing its form. Grouping changes the selected penalty for the model without response
 from 0.001 to 0.00316, explaining its different test result in
 Section~\ref{sec:ablation}.
 
@@ -383,10 +385,13 @@ a transparent interpretation, while its detailed probabilities remain
 sensitive to which records are available for estimation.
 
 \paragraph{Conclusion.}
-Response to treatment carries much of the information used to rank
-these records. For the full forest, 12 net concordance credits explain
-its AUC gain of 0.0064 over response alone. The two-field model recovers
-the same number of within-response credits as the forest. Its test ranking
-and the repeated comparison on the training sample favour different
-models, making the availability and timing of response central to
-interpreting either result.
+Recorded response accounts for most of the ranking in this cohort.
+The full ridge model gains 0.0038 in test AUC over the response-only
+score, but loses 0.0561 when refitted without response. The forest gains 12 net
+concordance credits over response alone, an AUC difference of 0.0064
+whose paired interval includes zero. Only five positive records
+contribute to the ties that motivated the two-field score. The full ridge model ranked first on both measures in the repeated
+training partitions, despite the higher test AUC of the two-field score. Without individual
+assessment and event dates, these comparisons concern recorded
+recurrence status. They cannot establish how well any score would
+predict a future event at a specified visit.

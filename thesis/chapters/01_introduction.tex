@@ -30,8 +30,7 @@ I assess ranking and probability error separately, then count missed
 recurrences and false alarms at thresholds chosen from training data.
 
 For example, a positive and a negative record with the same response
-receive the same
-reference score even if their initial risks differ. A model that
+receive the same reference score even if their initial risks differ. A model that
 separates their scores can gain half a concordance credit when the
 higher score belongs to the record with recurrence. The same change
 costs half a credit if the order is reversed. Chapter~5 counts these
@@ -64,7 +63,7 @@ available from that field alone. A second reference uses the remaining
 predictors and omits response entirely.
 
 \paragraph{Extent of disease at diagnosis.}
-Clinicopathological studies relate recurrence to tumour extent, multifocality
+Clinicopathological studies relate recurrence to tumor extent, multifocality
 and lymph-node involvement \cite{guo2014risk,gronlund2021risk}.
 Two patients assigned to the same nodal stage can differ in the extent of
 nodal involvement. In a retrospective cohort of 955 patients with papillary
@@ -117,7 +116,7 @@ while reversing some pairs that the reference ranked correctly.
 The balance determines the overall AUC difference. Within a response
 category the analysis must also account for sparse observations. For
 example, a category with very few recurrences can yield a fitted probability
-of zero in a small training sample. Shrinking fine risk strata towards
+of zero in a small training sample. Shrinking fine risk strata toward
 the response-specific mean limits the influence of such small cells.
 
 A comparison based only on ranks would overlook calibration. Two sets

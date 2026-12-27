@@ -19,7 +19,7 @@ bootstrap interval −0.0078 to 0.0236). Only 40 of the 1,863 positive–negativ
 test pairs share a response category. The forest gains 15 concordance
 credits within these pairs and loses three across categories.
 
-A score that shrinks risk-specific proportions towards the response
+A score that shrinks risk-specific proportions toward the response
 mean gains the same 15 credits and keeps all 1,819 cross-category
 credits. This exploratory score gives test AUC 0.9952 and Brier score
 0.0200. Across repeated nested folds in the training sample, the full

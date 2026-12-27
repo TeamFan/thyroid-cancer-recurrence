@@ -13,7 +13,7 @@ one encoded coefficient is nonzero.
 Filter, wrapper and embedded methods differ in where the outcome and
 the prediction algorithm enter the selection step
 \cite{chandrashekar2014survey}. Table~\ref{tab:feature_selection_compare}
-summarizes their computational and statistical trade-offs.
+compares their costs and selection criteria.
 
 \begin{table}[htbp]
   \centering
@@ -41,40 +41,37 @@ summarizes their computational and statistical trade-offs.
 
 \subsection{Filter methods}
 
-Filter methods assess the relationship between each feature and the target with a
-statistical measure, rank the features by their scores and keep the best-scoring
-subset \cite{guyon2003introduction}. Because the evaluation is independent of any
-learning algorithm, filters are computationally efficient and well suited to a
-first screening. The general procedure has three steps: compute the chosen score
-for every feature, rank the features, and keep the features whose score exceeds a
-threshold (or the top $k$). Filters can be univariate or multivariate.
+Filters rank features by their association with the target and retain
+the top $k$ or those above a threshold \cite{guyon2003introduction}.
+They can screen many features without fitting a classifier.
 
-\paragraph{Univariate filters.} Each feature is scored in isolation. Common choices include
+A univariate filter scores each feature separately. The choice of
+score depends on the type of variable and the association of interest.
 \begin{enumerate}[label=(\arabic*)]
-  \item \emph{Correlation coefficients}, which measure linear dependence: Pearson's
-  coefficient for continuous features and the point-biserial coefficient for a
-  binary target.
-  \item \emph{Mutual information}, which measures the information a feature carries
-  about the target and captures non-linear relations:
+  \item \emph{Correlation coefficients} measure linear association.
+  Pearson's correlation between a continuous feature and a binary
+  target coded as zero or one is the point-biserial correlation.
+  \item \emph{Mutual information} captures nonlinear dependence. For
+  discrete variables the definition is
   \begin{equation}
     MI(X, Y) = \sum_{y \in Y}\sum_{x \in X}p(x,y)\log\frac{p(x,y)}{p(x)p(y)},
   \end{equation}
   where $p(x,y)$ is the joint distribution of $X$ and $Y$ and $p(x)$, $p(y)$ are the
   marginals; larger values indicate stronger association.
-  \item \emph{Information gain}, the reduction of uncertainty about the target
+  \item \emph{Information gain} is the reduction in uncertainty about the target
   after observing the feature, $IG(Y|X) = H(Y) - H(Y|X)$, where $H(Y)$ is the
   entropy of the target and $H(Y|X)$ its conditional entropy given $X$.
   This gain is exactly the mutual information when the same empirical
   distribution and logarithm are used.
-  \item The \emph{chi-square statistic}, which tests the independence of a feature
-  and the class,
+  \item The \emph{chi-square statistic} compares observed and expected counts
+  in a contingency table,
   \begin{equation}
     \chi^2(X, Y) = \sum_{i=1}^{n}\sum_{j=1}^{m}\frac{(O_{ij} - E_{ij})^2}{E_{ij}},
   \end{equation}
   where $O_{ij}$ are observed and $E_{ij}$ expected frequencies under independence;
   the upper tail under independence measures evidence against that hypothesis.
-  \item The \emph{Fisher score}, which measures how well a feature separates two
-  classes,
+  \item The \emph{Fisher score} measures how well a feature separates two
+  classes relative to the variation within each class,
   \begin{equation}
     F(i) = \frac{(\mu_i^{(1)} - \mu_i^{(2)})^2}{(\sigma_i^{(1)})^2 + (\sigma_i^{(2)})^2},
   \end{equation}
@@ -125,7 +122,7 @@ reduce this cost.
 \end{enumerate}
 A learner that models interactions can reward the joint inclusion of
 two fields. A forward search may still miss the pair if neither field
-helps on its own. Selection also favours subsets that score well by
+helps on its own. Selection also favors subsets that score well by
 chance. An assessment of the whole procedure must therefore repeat
 the search within each training fold and evaluate the chosen model on
 observations held out from that search. In Chapter~4 the seven fields
